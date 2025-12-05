@@ -53,8 +53,6 @@ def _convert_inputs_to_dataset(
                 f"`type(batch_size)={type(batch_size)}`."
             )
         return x
-
-    inputs = keras.utils.pack_x_y_sample_weight(x, y, sample_weight)
     try:
         ds = tf.data.Dataset.from_tensor_slices(inputs)
     except ValueError as e:
