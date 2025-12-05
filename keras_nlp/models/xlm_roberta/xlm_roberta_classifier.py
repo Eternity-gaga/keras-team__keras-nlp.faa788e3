@@ -122,9 +122,16 @@ class XLMRobertaClassifier(keras.Model):
 
     @classmethod
     def from_config(cls, config):
-        if "backbone" in config:
-            config["backbone"] = keras.layers.deserialize(config["backbone"])
-        return cls(**config)
+        """Create a classifier from a config dictionary."""
+        backbone = keras.layers.deserialize(config["backbone"])
+        return cls(
+            backbone,
+            num_classes=config["num_classes"],
+            hidden_dim=config["hidden_dim"],
+            dropout=config["dropout"],
+            name=config["name"],
+            trainable=config["trainable"],
+        )
 
     @classproperty
     def presets(cls):
