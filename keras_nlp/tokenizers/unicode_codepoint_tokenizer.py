@@ -25,7 +25,7 @@ except ImportError:
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
+class UnicodeCodepointTokenizer():
     """A unicode character tokenizer layer.
 
     This tokenizer is a vocabulary free tokenizer which tokenizes text as
