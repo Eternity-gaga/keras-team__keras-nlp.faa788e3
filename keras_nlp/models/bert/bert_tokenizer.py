@@ -144,7 +144,6 @@ class BertTokenizer(WordPieceTokenizer):
                 "`preset` must be one of "
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
-        metadata = cls.presets[preset]
 
         vocabulary = keras.utils.get_file(
             "vocab.txt",
