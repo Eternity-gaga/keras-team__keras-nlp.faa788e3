@@ -64,25 +64,24 @@ flags.DEFINE_integer("random_seed", 12345, "Random seed for data generation.")
 def parse_wiki_file(file):
     """Read documents from a wikipedia dump file."""
     documents = []
-    in_article = False
-    article_lines = []
+    current_doc = []
+    in_doc = False
+    
     for line in file:
         line = line.strip()
-        # Skip empty lines.
-        if line == "":
-            continue
-        elif "<doc id=" in line:
-            in_article = True
-        elif "</doc>" in line:
-            in_article = False
-            # There are many wikipedia articles that are only titles (one
-            # line) or or redirects (two lines), we will skip these.
-            if len(article_lines) > 2:
-                # Skip the title.
-                documents.append(" ".join(article_lines[1:]))
-            article_lines = []
-        elif in_article:
-            article_lines.append(line)
+        if line.startswith("<doc"):
+            # Start of a new document
+            in_doc = True
+            current_doc = []
+        elif line.startswith("</doc>"):
+            # End of current document
+            in_doc = False
+            if current_doc:
+                documents.append(" ".join(current_doc))
+        elif in_doc and line:
+            # Content line within a document
+            current_doc.append(line)
+    
     return documents
 
 
