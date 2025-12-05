@@ -175,9 +175,7 @@ class PipelineModel(keras.Model):
 
         x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
         if self.include_preprocessing:
-            x = x.map(
-                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
-            ).prefetch(tf.data.AUTOTUNE)
+            pass
 
         if validation_data is not None:
             if not isinstance(validation_data, tf.data.Dataset):
