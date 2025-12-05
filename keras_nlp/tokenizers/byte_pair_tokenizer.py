@@ -233,7 +233,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Check dtype and provide a default.
         if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
+            pass
         else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
             if not dtype.is_integer and dtype != tf.string:
@@ -272,29 +272,14 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         self.byte2unicode = create_static_hashtable(
             byte_list, unicode_list, default=""
         )
-        self.unicode2byte = create_static_hashtable(
-            unicode_list, byte_list, default=""
-        )
-
-        self.cache = BytePairTokenizerCache()
 
         # Create mapping between string tokens to int ids, and vice versa.
         byte_pairs = [x[0] for x in self.vocabulary.items()]
-        byte_pair_encoding_indices = [x[1] for x in self.vocabulary.items()]
         self.token_to_id_map = create_static_hashtable(
             byte_pairs,
             byte_pair_encoding_indices,
             default=-1,
         )
-        self.id_to_token_map = create_static_hashtable(
-            byte_pair_encoding_indices,
-            byte_pairs,
-            default="",
-        )
-
-        # Create ranking of merge rules, this is the same as order of merge
-        # pairs in `self.merges`.
-        self.merge_ranks_lookup_default = len(self.merges) + 1
         self.merge_ranks = create_static_hashtable(
             self.merges,
             list(range(len(self.merges))),
