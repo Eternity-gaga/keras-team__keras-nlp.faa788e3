@@ -98,10 +98,6 @@ def printable_text(text):
     """Returns text encoded in a way suitable for print."""
     if isinstance(text, str):
         return text
-    elif isinstance(text, bytes):
-        return text.decode("utf-8", "ignore")
-    else:
-        raise ValueError("Unsupported string type: %s" % (type(text)))
 
 
 # This tuple holds a complete training instance of data ready for serialization.
