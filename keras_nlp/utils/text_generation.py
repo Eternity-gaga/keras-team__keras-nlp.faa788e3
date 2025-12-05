@@ -618,27 +618,17 @@ def top_k_search(
     if input_is_1d:
         prompt = prompt[tf.newaxis, :]
 
-    batch_size, length = _get_prompt_shape(prompt)
-    prompt, mask = _pad_prompt(prompt, max_length)
-
     _validate_token_probability_fn(token_probability_fn, prompt)
-
-    # If k is greater than the vocabulary size, use the entire vocabulary.
-    pred = token_probability_fn(prompt)
     if k > pred.shape[1]:
         logging.warning(
             f"`k` larger than vocabulary size={pred.shape[1]}."
             f"Setting `k` to vocabulary size. Received: `k={k}`."
         )
-        k = pred.shape[1]
 
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
         if from_logits:
             pred = keras.activations.softmax(pred, axis=-1)
-
-        # Filter out top-k tokens.
-        top_k_pred, top_k_indices = tf.math.top_k(pred, k=k, sorted=False)
         # Sample the next token from the probability distribution.
         next_token = tf.random.categorical(
             tf.math.log(top_k_pred), 1, seed=seed
