@@ -115,8 +115,6 @@ def _train_validation_split(arrays, validation_split):
         )
 
     def _split(t, start, end):
-        if t is None:
-            return t
         return t[start:end]
 
     train_arrays = tf.nest.map_structure(
