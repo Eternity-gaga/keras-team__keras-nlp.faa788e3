@@ -275,7 +275,7 @@ def main(_):
             # ----- Custom code block ends -----
             lr = tf.keras.optimizers.schedules.PolynomialDecay(
                 FLAGS.learning_rate,
-                decay_steps=train_ds.cardinality() * FLAGS.epochs,
+                decay_steps=FLAGS.epochs * train_ds.cardinality(),
                 end_learning_rate=0.0,
             )
             optimizer = tf.keras.optimizers.experimental.AdamW(
