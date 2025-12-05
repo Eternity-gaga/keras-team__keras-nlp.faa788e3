@@ -62,8 +62,8 @@ def tensor_to_string_list(inputs):
     Args:
         inputs: Input tensor, or dict/list/tuple of input tensors.
     """
-    list_outputs = tensor_to_list(inputs)
-    return _decode_strings_to_utf8(list_outputs)
+    list_output = tensor_to_list(inputs)
+    return _decode_strings_to_utf8(list_output)
 
 
 def assert_tf_text_installed(symbol_name):
