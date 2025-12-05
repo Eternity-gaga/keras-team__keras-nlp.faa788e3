@@ -288,7 +288,7 @@ class RobertaPreprocessor(keras.layers.Layer):
 # TODO: This is a temporary, unexported layer until we find a way to make the
 # `MultiSegmentPacker` layer more generic.
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class RobertaMultiSegmentPacker(keras.layers.Layer):
+class RobertaMultiSegmentPacker():
     """Packs multiple sequences into a single fixed width model input.
 
     This layer packs multiple input sequences into a single fixed width sequence
