@@ -175,6 +175,7 @@ class DistilBertBackbone(keras.Model):
 
     @classmethod
     def from_config(cls, config):
+        """Create a DistilBertBackbone from a config dictionary."""
         return cls(**config)
 
     @classproperty
