@@ -121,11 +121,6 @@ class RandomSwap(keras.layers.Layer):
             kwargs["dtype"] = tf.int32
         else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
-                raise ValueError(
-                    "Output dtype must be one of `'string'`, `'int32'`, and "
-                    f"`'int64'`. Received: dtype={dtype}"
-                )
 
         super().__init__(name=name, **kwargs)
         self.rate = rate
@@ -139,12 +134,6 @@ class RandomSwap(keras.layers.Layer):
             raise ValueError(
                 "max_swaps must be non-negative."
                 f"Received max_swaps={max_swaps}."
-            )
-
-        if [self.skip_list, self.skip_fn, self.skip_py_fn].count(None) < 2:
-            raise ValueError(
-                "Exactly one of skip_list, skip_fn, skip_py_fn must be "
-                "provided."
             )
 
         if self.skip_list:
