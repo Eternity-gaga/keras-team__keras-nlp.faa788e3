@@ -147,23 +147,17 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
     ```
     """
 
-    def __init__(
-        self,
-        tokenizer,
-        sequence_length=512,
-        truncate="round_robin",
-        **kwargs,
-    ):
+    def __init__(self, tokenizer, sequence_length=512, truncate='round_robin',
+        **kwargs):
+        """TODO: Implement this function"""
         super().__init__(**kwargs)
-
         self._tokenizer = tokenizer
-
         self.packer = RobertaMultiSegmentPacker(
-            start_value=self.tokenizer.start_token_id,
-            end_value=self.tokenizer.end_token_id,
-            pad_value=self.tokenizer.pad_token_id,
-            truncate=truncate,
+            start_value=tokenizer.start_token_id,
+            end_value=tokenizer.end_token_id,
+            pad_value=tokenizer.pad_token_id,
             sequence_length=sequence_length,
+            truncate=truncate,
         )
 
     @property

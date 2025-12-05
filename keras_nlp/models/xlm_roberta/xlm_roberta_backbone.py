@@ -82,7 +82,9 @@ class XLMRobertaBackbone(roberta_backbone.RobertaBackbone):
     """
 
     @classproperty
+    @classproperty
     def presets(cls):
+        """Dictionary of preset names and configurations."""
         return copy.deepcopy(backbone_presets)
 
     @classmethod
