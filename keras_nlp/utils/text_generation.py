@@ -308,7 +308,6 @@ def beam_search(
         prompt = prompt[tf.newaxis, :]
 
     batch_size, length = _get_prompt_shape(prompt)
-    prompt, mask = _pad_prompt(prompt, max_length)
 
     vocab_size, pred_dtype = _validate_token_probability_fn(
         token_probability_fn, prompt
@@ -322,10 +321,6 @@ def beam_search(
 
     # Initialize `beams_prob` with shape `(batch_size, num_beams)`.
     beams_prob = tf.zeros([batch_size, 1], dtype=pred_dtype)
-    beams_prob = tf.concat(
-        [beams_prob, tf.fill((batch_size, num_beams - 1), pred_dtype.min)],
-        axis=-1,
-    )
 
     def one_step(beams, beams_prob, length):
         truncated_beams = beams[..., :length]
@@ -333,35 +328,21 @@ def beam_search(
         flattened_beams = tf.reshape(
             truncated_beams, shape=[batch_size * num_beams, -1]
         )
-        preds = token_probability_fn(flattened_beams)
         if from_logits:
             preds = keras.activations.softmax(preds, axis=-1)
         # Reshape `preds` to shape `(batch_size, num_beams * vocab_size)`.
         preds = tf.reshape(preds, shape=[batch_size, -1])
 
-        probs = tf.math.log(preds) + tf.repeat(
-            beams_prob, repeats=vocab_size, axis=1
-        )
-
         candidate_prob, candidate_indexes = tf.math.top_k(
             probs, k=num_beams, sorted=False
         )
-        candidate_beam_indexes = candidate_indexes // vocab_size
         next_token = candidate_indexes % vocab_size
 
         beams = tf.gather(beams, candidate_beam_indexes, axis=1, batch_dims=1)
-
-        # Build a new column of updates to scatter into the beam tensor.
-        next_token = tf.where(
-            condition=mask[..., length, tf.newaxis],
-            x=beams[..., length],
-            y=next_token,
-        )
         next_token = tf.reshape(next_token, shape=[-1])
 
         # Generate `(batch_index, beam_index)` tuples for each beam.
         beam_indices = tf.where(tf.ones((batch_size, num_beams), tf.bool))
-        beam_indices = tf.cast(beam_indices, dtype=length.dtype)
         # Build a tensor of repeated `length` values.
         length_indices = tf.fill((batch_size * num_beams, 1), length)
         # Concatenate to a triplet of `(batch_index, beam_index, length)`.
@@ -379,24 +360,11 @@ def beam_search(
 
         return beams, beams_prob, length
 
-    # Run a while loop till text of length `max_length` has been generated.
-    beams, beams_prob, length = tf.while_loop(
-        cond=lambda beams, beams_prob, length: tf.less(length, max_length),
-        body=one_step,
-        loop_vars=(beams, beams_prob, length),
-    )
-
     # Get the beam with the maximum probability.
     max_indexes = tf.math.argmax(beams_prob, axis=-1)
-    max_beams = tf.gather(
-        beams, max_indexes[:, tf.newaxis], axis=1, batch_dims=1
-    )
-    prompt = tf.squeeze(max_beams)
 
     if end_token_id is not None:
-        prompt = _mask_tokens_after_end_token(
-            prompt, max_length, end_token_id, pad_token_id
-        )
+        pass
     return tf.squeeze(prompt) if input_is_1d else prompt
 
 
