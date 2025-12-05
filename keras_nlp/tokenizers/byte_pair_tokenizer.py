@@ -347,7 +347,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Mask empty.
         non_empty_mask = second.nested_row_lengths()[0] != 0
-        mask = mask & non_empty_mask
+        mask = non_empty_mask & mask
         if not tf.reduce_any(mask):
             return [words, mask]
         non_empty_indices = tf.boolean_mask(tf.range(tf.shape(mask)[0]), mask)
@@ -381,7 +381,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             unfinished_words, min_pair_rank_indices, batch_dims=1
         )
         pair_right = tf.gather(
-            unfinished_words, min_pair_rank_indices + 1, batch_dims=1
+            unfinished_words, 1 + min_pair_rank_indices, batch_dims=1
         )
 
         merged_pairs = tf.strings.join([pair_left, pair_right])
