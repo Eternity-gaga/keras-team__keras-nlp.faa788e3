@@ -26,7 +26,7 @@ from keras_nlp.layers.transformer_layer_utils import (  # isort:skip
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class TransformerDecoder(keras.layers.Layer):
+class TransformerDecoder():
     """Transformer decoder.
 
     This class follows the architecture of the transformer decoder layer in the
