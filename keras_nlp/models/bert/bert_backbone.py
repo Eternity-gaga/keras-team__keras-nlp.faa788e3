@@ -214,6 +214,7 @@ class BertBackbone(keras.Model):
 
     @classmethod
     def from_config(cls, config):
+        """TODO: Implement this function"""
         return cls(**config)
 
     @classproperty
