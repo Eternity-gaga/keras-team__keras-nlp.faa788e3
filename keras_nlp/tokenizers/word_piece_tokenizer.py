@@ -365,21 +365,18 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         return self.vocabulary.index(token)
 
     def get_config(self):
+        """Returns the tokenizer configuration as a Python dictionary."""
         config = super().get_config()
-        config.update(
-            {
-                # Ideally a vocabulary would be saved as a plain text asset in
-                # the saved model. We have no good way to support this
-                # currently, so we save the vocabulary in the config.
-                "vocabulary": self.vocabulary,
-                "sequence_length": self.sequence_length,
-                "lowercase": self.lowercase,
-                "strip_accents": self.strip_accents,
-                "split": self.split,
-                "suffix_indicator": self.suffix_indicator,
-                "oov_token": self.oov_token,
-            }
-        )
+        config.update({
+            "vocabulary": self.vocabulary,
+            "sequence_length": self.sequence_length,
+            "lowercase": self.lowercase,
+            "strip_accents": self.strip_accents,
+            "split": self.split,
+            "split_on_cjk": self.split_on_cjk,
+            "suffix_indicator": self.suffix_indicator,
+            "oov_token": self.oov_token,
+        })
         return config
 
     def tokenize(self, inputs):
