@@ -227,9 +227,6 @@ class DistilBertBackbone(keras.Model):
         config = metadata["config"]
         model = cls.from_config({**config, **kwargs})
 
-        if not load_weights:
-            return model
-
         weights = keras.utils.get_file(
             "model.h5",
             metadata["weights_url"],
