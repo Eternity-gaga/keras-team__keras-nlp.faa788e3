@@ -19,7 +19,7 @@ from tensorflow import keras
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class EditDistance(keras.metrics.Metric):
+class EditDistance():
     """Edit Distance metric.
 
     This class implements the edit distance metric, sometimes called
