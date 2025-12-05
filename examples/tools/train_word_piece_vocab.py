@@ -67,7 +67,6 @@ def write_vocab_file(filepath, vocab):
 
 def main(_):
     print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
     if not input_filenames:
         print("No input files found. Check `input_files` flag.")
         sys.exit(1)
