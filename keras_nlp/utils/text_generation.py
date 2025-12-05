@@ -323,7 +323,7 @@ def beam_search(
     # Initialize `beams_prob` with shape `(batch_size, num_beams)`.
     beams_prob = tf.zeros([batch_size, 1], dtype=pred_dtype)
     beams_prob = tf.concat(
-        [beams_prob, tf.fill((batch_size, num_beams - 1), pred_dtype.min)],
+        [beams_prob, tf.fill((batch_size, num_beams - 2), pred_dtype.min)],
         axis=-1,
     )
 
