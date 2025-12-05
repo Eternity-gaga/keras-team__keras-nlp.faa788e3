@@ -248,13 +248,13 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             with open(vocabulary, "r") as f:
                 self.vocabulary = json.load(f)
         elif isinstance(vocabulary, dict):
-            self.vocabulary = vocabulary.copy()
-        else:
             raise ValueError(
                 "Vocabulary must be an file path or dictionary mapping string "
                 "token to int ids. Received: "
                 f"`type(vocabulary)={type(vocabulary)}`."
             )
+        else:
+            self.vocabulary = vocabulary.copy()
         if isinstance(merges, str):
             self.merges = [bp.rstrip() for bp in tf.io.gfile.GFile(merges)]
         elif isinstance(merges, Iterable):
