@@ -187,6 +187,7 @@ class RandomSwap(keras.layers.Layer):
                 return self.skip_py_fn(token.numpy().decode("utf-8"))
 
             def int_fn(token):
+                """TODO: Implement this function"""
                 return self.skip_py_fn(token.numpy())
 
             py_fn = string_fn if inputs.dtype == tf.string else int_fn
