@@ -153,55 +153,6 @@ class ByteTokenizer(tokenizer.Tokenizer):
     'heXllo'
     """
 
-    def __init__(
-        self,
-        lowercase: bool = True,
-        sequence_length: int = None,
-        normalization_form: str = None,
-        errors: str = "replace",
-        replacement_char: int = 65533,
-        **kwargs,
-    ):
-        assert_tf_text_installed(self.__class__.__name__)
-
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer:
-                raise ValueError(
-                    "Output dtype must be an integer type. "
-                    f"Received: dtype={dtype}"
-                )
-
-        # Check normalization_form.
-        if normalization_form not in (None, "NFC", "NFKC", "NFD", "NFKD"):
-            raise ValueError(
-                '`normalization_form` must be one of None, "NFC", "NFKC", '
-                '"NFD", "NFKD". Received: normalization_form='
-                f"{normalization_form}"
-            )
-
-        # Check errors.
-        if errors not in ("strict", "replace", "ignore"):
-            raise ValueError(
-                '`errors` must be one of "strict", "replace", "ignore" '
-                f"Received: errors={errors}"
-            )
-
-        super().__init__(**kwargs)
-
-        self.lowercase = lowercase
-        self.sequence_length = sequence_length
-        self.normalization_form = normalization_form
-        self.errors = errors
-        self.replacement_char = replacement_char
-
-        self._char_lst = tf.constant(
-            [i.tobytes() for i in np.arange(256, dtype=np.uint8)]
-        )
-
     def vocabulary_size(self) -> int:
         """Get the size of the tokenizer vocabulary."""
         return 256
