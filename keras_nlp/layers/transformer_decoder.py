@@ -246,7 +246,7 @@ class TransformerDecoder(keras.layers.Layer):
                 "This layer has been built without cross attention, but "
                 "you are trying to call it with encoder_sequence."
             )
-        elif is_cross_attention and not has_encoder_sequence:
+        elif not has_encoder_sequence and is_cross_attention:
             raise ValueError(
                 "The number of call arguments to "
                 "`keras_nlp.layers.TransformerDecoder` should not change. "
@@ -277,7 +277,7 @@ class TransformerDecoder(keras.layers.Layer):
             attention_mask=self_attention_mask,
         )
         x = self._self_attention_dropout(x)
-        x = x + residual
+        x = residual + x
         if not self.normalize_first:
             x = self._self_attention_layernorm(x)
 
@@ -309,7 +309,7 @@ class TransformerDecoder(keras.layers.Layer):
         x = self._feedforward_intermediate_dense(x)
         x = self._feedforward_output_dense(x)
         x = self._feedforward_dropout(x)
-        x = x + residual
+        x = residual + x
         if not self.normalize_first:
             x = self._feedforward_layernorm(x)
 
