@@ -111,14 +111,19 @@ class XLMRobertaClassifier(keras.Model):
         return self._backbone
 
     def get_config(self):
-        return {
-            "backbone": keras.layers.serialize(self.backbone),
+        """Get the configuration of the XLMRobertaClassifier model.
+
+        Returns:
+            A Python dictionary containing the configuration of the model.
+        """
+        config = super().get_config()
+        config.update({
+            "backbone": keras.layers.serialize(self._backbone),
             "num_classes": self.num_classes,
             "hidden_dim": self.hidden_dim,
             "dropout": self.dropout,
-            "name": self.name,
-            "trainable": self.trainable,
-        }
+        })
+        return config
 
     @classmethod
     def from_config(cls, config):
