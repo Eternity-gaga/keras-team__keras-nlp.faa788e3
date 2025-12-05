@@ -23,6 +23,11 @@ def _validate_prompt(prompt):
     """Helper function to validate input to text_generation utils."""
     if not isinstance(prompt, (tf.Tensor, tf.RaggedTensor)):
         prompt = tf.convert_to_tensor(prompt)
+    if prompt.shape.rank not in (1, 2):
+        raise ValueError(
+            "`prompt` must be a 1D or 2D Tensor or RaggedTensor. "
+            f"Received: rank={prompt.shape.rank}"
+        )
     return prompt
 
 
