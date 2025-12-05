@@ -29,7 +29,7 @@ except ImportError:
     rouge_score = None
 
 
-class RougeBase(keras.metrics.Metric):
+class RougeBase():
     """ROUGE metric.
 
     This class implements two variants of the ROUGE metric - ROUGE-N,
