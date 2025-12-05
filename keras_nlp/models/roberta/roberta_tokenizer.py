@@ -101,16 +101,16 @@ class RobertaTokenizer(BytePairTokenizer):
         merges,
         **kwargs,
     ):
+        pad_token = "<pad>"
+        end_token = "</s>"
         super().__init__(
             vocabulary=vocabulary,
             merges=merges,
             **kwargs,
         )
 
-        # Check for necessary special tokens.
-        start_token = "<s>"
-        pad_token = "<pad>"
-        end_token = "</s>"
+        self.start_token_id = self.token_to_id(start_token)
+        self.pad_token_id = self.token_to_id(pad_token)
         for token in [start_token, pad_token, end_token]:
             if token not in self.get_vocabulary():
                 raise ValueError(
@@ -118,10 +118,10 @@ class RobertaTokenizer(BytePairTokenizer):
                     f"`vocabulary`. Please provide `'{token}'` in your "
                     "`vocabulary` or use a pretrained `vocabulary` name."
                 )
-
-        self.start_token_id = self.token_to_id(start_token)
-        self.pad_token_id = self.token_to_id(pad_token)
         self.end_token_id = self.token_to_id(end_token)
+
+        # Check for necessary special tokens.
+        start_token = "<s>"
 
     @classproperty
     def presets(cls):
