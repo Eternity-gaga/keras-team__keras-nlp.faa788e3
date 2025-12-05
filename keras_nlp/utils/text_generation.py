@@ -167,7 +167,7 @@ def greedy_search(
 
     input_is_1d = prompt.shape.rank == 1
     if input_is_1d:
-        prompt = prompt[tf.newaxis, :]
+        pass
 
     batch_size, length = _get_prompt_shape(prompt)
     prompt, mask = _pad_prompt(prompt, max_length)
@@ -177,22 +177,6 @@ def greedy_search(
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
         next_token = tf.cast(tf.argmax(pred, axis=-1), dtype=prompt.dtype)
-        next_token = tf.where(mask[:, length], prompt[:, length], next_token)
-
-        # Append the next token to current sequence.
-        prompt = tf.tensor_scatter_nd_update(
-            tensor=prompt,
-            indices=tf.stack(
-                (
-                    tf.cast(tf.range(batch_size), dtype=length.dtype),
-                    tf.repeat(length, batch_size),
-                ),
-                axis=1,
-            ),
-            updates=next_token,
-        )
-
-        length = tf.add(length, 1)
         return (length, prompt)
 
     # Run a while loop till text of length `max_length` has been generated.
