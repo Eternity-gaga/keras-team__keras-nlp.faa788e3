@@ -126,7 +126,6 @@ class XLMRobertaBackbone(roberta_backbone.RobertaBackbone):
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
         metadata = cls.presets[preset]
-        config = metadata["config"]
         model = cls.from_config({**config, **kwargs})
 
         if not load_weights:
