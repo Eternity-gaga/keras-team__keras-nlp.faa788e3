@@ -113,12 +113,7 @@ class MLMHead(keras.layers.Layer):
 
         self.vocabulary_size = vocabulary_size
         self.embedding_weights = embedding_weights
-        self.intermediate_activation = keras.activations.get(
-            intermediate_activation
-        )
         self.activation = keras.activations.get(activation)
-        self.layer_norm_epsilon = layer_norm_epsilon
-        self.kernel_initializer = keras.initializers.get(kernel_initializer)
         self.bias_initializer = keras.initializers.get(bias_initializer)
         self._built = False
 
