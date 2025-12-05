@@ -109,7 +109,6 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         if "dtype" not in kwargs or kwargs["dtype"] is None:
             kwargs["dtype"] = tf.int32
         else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
             if not dtype.is_integer and dtype != tf.string:
                 raise ValueError(
                     "Output dtype must be one of `'string'`, `'int32'`, and "
@@ -131,9 +130,9 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
                 except binascii.Error:
                     pass
             if not is_base64:
-                proto_bytes = tf.io.gfile.GFile(proto, "rb").read()
+                pass
         elif isinstance(proto, bytes):
-            proto_bytes = proto
+            pass
         else:
             raise ValueError(
                 "SentencePiece `proto` argument should be either a `string` "
