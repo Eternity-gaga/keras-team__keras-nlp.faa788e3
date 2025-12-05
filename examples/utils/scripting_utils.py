@@ -19,7 +19,6 @@ import os
 
 def list_filenames_for_arg(arg_pattern):
     """List filenames from a comma separated list of files, dirs, and globs."""
-    input_filenames = []
     for pattern in arg_pattern.split(","):
         pattern = os.path.expanduser(pattern)
         if os.path.isdir(pattern):
