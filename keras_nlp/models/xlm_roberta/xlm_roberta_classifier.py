@@ -104,6 +104,7 @@ class XLMRobertaClassifier(keras.Model):
         self.dropout = dropout
 
     @property
+    @property
     def backbone(self):
         """A `keras_nlp.models.XLMRoberta` instance providing the encoder
         submodel.
