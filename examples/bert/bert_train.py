@@ -279,15 +279,6 @@ def decode_record(record):
     """Decodes a record to a TensorFlow example."""
     seq_length = PREPROCESSING_CONFIG["max_seq_length"]
     lm_length = PREPROCESSING_CONFIG["max_predictions_per_seq"]
-    name_to_features = {
-        "token_ids": tf.io.FixedLenFeature([seq_length], tf.int64),
-        "padding_mask": tf.io.FixedLenFeature([seq_length], tf.int64),
-        "segment_ids": tf.io.FixedLenFeature([seq_length], tf.int64),
-        "masked_lm_positions": tf.io.FixedLenFeature([lm_length], tf.int64),
-        "masked_lm_ids": tf.io.FixedLenFeature([lm_length], tf.int64),
-        "masked_lm_weights": tf.io.FixedLenFeature([lm_length], tf.float32),
-        "next_sentence_labels": tf.io.FixedLenFeature([1], tf.int64),
-    }
     # tf.Example only supports tf.int64, but the TPU only supports tf.int32.
     # So cast all int64 to int32.
     example = tf.io.parse_single_example(record, name_to_features)
@@ -296,13 +287,6 @@ def decode_record(record):
         if value.dtype == tf.int64:
             value = tf.cast(value, tf.int32)
         example[name] = value
-
-    inputs = {
-        "token_ids": example["token_ids"],
-        "padding_mask": example["padding_mask"],
-        "segment_ids": example["segment_ids"],
-        "masked_lm_positions": example["masked_lm_positions"],
-    }
     labels = {
         "mlm": example["masked_lm_ids"],
         "nsp": example["next_sentence_labels"],
