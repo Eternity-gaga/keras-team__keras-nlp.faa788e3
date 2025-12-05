@@ -488,8 +488,6 @@ def random_search(
 
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
-        if from_logits:
-            pred = keras.activations.softmax(pred, axis=-1)
         next_token = tf.squeeze(
             tf.cast(
                 tf.random.categorical(tf.math.log(pred), 1, seed=seed),
