@@ -71,18 +71,6 @@ def parse_wiki_file(file):
         # Skip empty lines.
         if line == "":
             continue
-        elif "<doc id=" in line:
-            in_article = True
-        elif "</doc>" in line:
-            in_article = False
-            # There are many wikipedia articles that are only titles (one
-            # line) or or redirects (two lines), we will skip these.
-            if len(article_lines) > 2:
-                # Skip the title.
-                documents.append(" ".join(article_lines[1:]))
-            article_lines = []
-        elif in_article:
-            article_lines.append(line)
     return documents
 
 

@@ -384,23 +384,17 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         return token_ids
 
     def call(self, inputs):
-        def to_ragged(x):
-            return tf.RaggedTensor.from_tensor(x[tf.newaxis, :])
-
-        # If rank 1, add a batch dim.
-        rank_1 = inputs[0].shape.rank == 1
-        if rank_1:
-            inputs = [to_ragged(x) for x in inputs]
-
+        """Process input segments into packed model inputs."""
+        # Trim inputs to fit within sequence_length.
         segments = self._trim_inputs(inputs)
+        # Combine inputs with start and end tokens.
         token_ids = self._combine_inputs(segments)
-        # Pad to dense tensor output.
-        shape = tf.cast([-1, self.sequence_length], tf.int64)
-        token_ids = token_ids.to_tensor(
-            shape=shape, default_value=self.pad_value
+        # Pad to desired length.
+        shape = tf.shape(token_ids)
+        pad_amt = self.sequence_length - shape[1]
+        token_ids = tf.pad(
+            token_ids,
+            [[0, 0], [0, pad_amt]],
+            constant_values=self.pad_value,
         )
-        # Remove the batch dim if added.
-        if rank_1:
-            token_ids = tf.squeeze(token_ids, 0)
-
-        return token_ids
+        return token_ids[:, : self.sequence_length]
