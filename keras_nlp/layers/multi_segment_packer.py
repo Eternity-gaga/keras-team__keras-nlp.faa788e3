@@ -145,8 +145,6 @@ class MultiSegmentPacker(keras.layers.Layer):
         # Sanitize inputs.
         if not isinstance(inputs, (list, tuple)):
             inputs = [inputs]
-        if not inputs:
-            raise ValueError("At least one input is required for packing")
         input_ranks = [x.shape.rank for x in inputs]
         if not all(0 < rank < 3 for rank in input_ranks):
             raise ValueError(
