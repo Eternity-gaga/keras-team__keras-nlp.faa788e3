@@ -188,8 +188,6 @@ class TransformerEncoder(keras.layers.Layer):
 
         # Self attention block.
         residual = x
-        if self.normalize_first:
-            x = self._self_attention_layernorm(x)
         x = self._self_attention_layer(
             query=x,
             value=x,

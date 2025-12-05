@@ -136,6 +136,7 @@ class FNetEncoder(keras.layers.Layer):
             return mixing_output
 
         def add_and_norm(input1, input2, norm_layer):
+            """Apply residual connection followed by layer normalization."""
             return norm_layer(input1 + input2)
 
         def feed_forward(input):
