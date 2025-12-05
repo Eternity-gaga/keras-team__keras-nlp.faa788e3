@@ -197,14 +197,36 @@ class RobertaPreprocessor(keras.layers.Layer):
         return cls(**config)
 
     def call(self, x, y=None, sample_weight=None):
-        x = convert_inputs_to_list_of_tensor_segments(x)
-        x = [self.tokenizer(segment) for segment in x]
-        token_ids = self.packer(x)
-        x = {
+        """Preprocess inputs for the RoBERTa model.
+    
+        Args:
+            x: Input to be preprocessed. Can be a string, list of strings,
+                or multiple string segments to be packed.
+            y: Label data. Will be passed through unaltered.
+            sample_weight: Sample weight data. Will be passed through unaltered.
+    
+        Returns:
+            A dictionary with keys `"token_ids"`, `"segment_ids"`, `"padding_mask"`
+            that can be passed directly to a RoBERTa model, along with `y` and
+            `sample_weight` if they were provided.
+        """
+        inputs = convert_inputs_to_list_of_tensor_segments(x)
+        tokenized_inputs = [self.tokenizer(segment) for segment in inputs]
+        token_ids = self.packer(tokenized_inputs)
+    
+        # Create segment IDs (all zeros since RoBERTa doesn't use them)
+        segment_ids = tf.zeros_like(token_ids)
+    
+        # Create padding mask
+        padding_mask = tf.cast(tf.not_equal(token_ids, self.tokenizer.pad_token_id), tf.int32)
+    
+        outputs = {
             "token_ids": token_ids,
-            "padding_mask": token_ids != self.tokenizer.pad_token_id,
+            "segment_ids": segment_ids,
+            "padding_mask": padding_mask,
         }
-        return pack_x_y_sample_weight(x, y, sample_weight)
+    
+        return pack_x_y_sample_weight(outputs, y, sample_weight)
 
     @classproperty
     def presets(cls):
