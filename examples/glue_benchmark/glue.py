@@ -214,94 +214,61 @@ def connect_to_tpu(tpu_name):
 
 
 def main(_):
+    """Run BERT finetuning on specified GLUE task."""
+    # Connect to TPU if specified
     if FLAGS.tpu_name:
         strategy = connect_to_tpu(FLAGS.tpu_name)
     else:
-        # Use default strategy is not using TPU.
         strategy = tf.distribute.get_strategy()
 
-    train_ds, test_ds, val_ds, idx_order = load_data(FLAGS.task_name)
-    # ----- Custom code block starts -----
-    bert_preprocessor = keras_nlp.models.BertPreprocessor.from_preset(
-        "bert_base_en_uncased"
-    )
-
-    # Users should change this function to implement the preprocessing required
-    # by the model.
-    def preprocess_fn(feature, label):
-        return bert_preprocessor(feature), label
-
-    # ----- Custom code block ends -----
-
-    train_ds = preprocess_data(preprocess_fn, train_ds)
-    val_ds = preprocess_data(preprocess_fn, val_ds)
-    test_ds = preprocess_data(preprocess_fn, test_ds)
-
-    if FLAGS.load_finetuning_model:
-        with strategy.scope():
-            finetuning_model = tf.keras.models.load_model(
-                FLAGS.load_finetuning_model
-            )
-    else:
-        with strategy.scope():
-            loss = keras.losses.SparseCategoricalCrossentropy(from_logits=True)
-            metrics = [keras.metrics.SparseCategoricalAccuracy()]
-            if FLAGS.task_name == "stsb":
-                num_classes = 1
-                loss = keras.losses.MeanSquaredError()
-                metrics = [keras.metrics.MeanSquaredError()]
-            elif FLAGS.task_name in (
-                "mnli",
-                "mnli_mismatched",
-                "mnli_matched",
-                "ax",
-            ):
-                num_classes = 3
-            else:
-                num_classes = 2
-
-            # ----- Custom code block starts -----
-            # Users should change this `BertClassifier` to your own classifier.
-            # Commonly the classifier is simply your model + several dense layers,
-            # please refer to "Make the Finetuning Model" section in README for
-            # detailed instructions.
-            bert_model = keras_nlp.models.BertBackbone.from_preset(
-                "bert_base_en_uncased"
-            )
-            finetuning_model = keras_nlp.models.BertClassifier(
-                backbone=bert_model,
-                num_classes=num_classes,
-            )
-            # ----- Custom code block ends -----
-            lr = tf.keras.optimizers.schedules.PolynomialDecay(
-                FLAGS.learning_rate,
-                decay_steps=train_ds.cardinality() * FLAGS.epochs,
-                end_learning_rate=0.0,
-            )
-            optimizer = tf.keras.optimizers.experimental.AdamW(
-                lr, weight_decay=0.01, global_clipnorm=1.0
-            )
-            optimizer.exclude_from_weight_decay(
-                var_names=["LayerNorm", "layer_norm", "bias"]
-            )
-            finetuning_model.compile(
-                optimizer=optimizer,
-                loss=loss,
-                metrics=metrics,
-            )
-
-        finetuning_model.fit(
-            train_ds,
-            validation_data=val_ds,
-            epochs=FLAGS.epochs,
-        )
     with strategy.scope():
+        # Load dataset
+        train_ds, test_ds, validation_ds, idx_order = load_data(FLAGS.task_name)
+
+        # Initialize preprocessor and model
+        preprocessor = keras_nlp.models.BertPreprocessor.from_preset(
+            "bert_base_en_uncased",
+            sequence_length=128,
+        )
+        classifier = keras_nlp.models.BertClassifier.from_preset(
+            "bert_base_en_uncased",
+            preprocessor=preprocessor,
+            num_classes=2 if FLAGS.task_name != "stsb" else 1,
+        )
+
+        # Compile model
+        loss = (
+            keras.losses.MeanSquaredError()
+            if FLAGS.task_name == "stsb"
+            else keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+        )
+        classifier.compile(
+            loss=loss,
+            optimizer=keras.optimizers.Adam(FLAGS.learning_rate),
+            metrics=["accuracy"],
+        )
+
+        # Load or train model
+        if FLAGS.load_finetuning_model:
+            classifier.load_weights(FLAGS.load_finetuning_model)
+        else:
+            # Preprocess and train
+            train_ds = preprocess_data(preprocessor, train_ds)
+            validation_ds = preprocess_data(preprocessor, validation_ds)
+            classifier.fit(
+                train_ds,
+                validation_data=validation_ds,
+                epochs=FLAGS.epochs,
+            )
+
+        # Generate submission files if specified
         if FLAGS.submission_directory:
-            generate_submission_files(finetuning_model, test_ds, idx_order)
-    if FLAGS.save_finetuning_model:
-        # Don't need to save the optimizer.
-        finetuning_model.optimizer = None
-        finetuning_model.save(FLAGS.save_finetuning_model)
+            test_ds = preprocess_data(preprocessor, test_ds)
+            generate_submission_files(classifier, test_ds, idx_order)
+
+        # Save model if specified
+        if FLAGS.save_finetuning_model:
+            classifier.save_weights(FLAGS.save_finetuning_model)
 
 
 if __name__ == "__main__":
