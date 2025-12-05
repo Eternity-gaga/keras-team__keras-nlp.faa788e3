@@ -259,7 +259,7 @@ class Bleu(keras.metrics.Metric):
                     precisions[i] = 0.0
 
         if min(precisions) > 0:
-            p_log_sum = sum((1.0 / max_order) * math.log(p) for p in precisions)
+            p_log_sum = sum(1.0 * math.log(p) for p in precisions)
             geo_mean = math.exp(p_log_sum)
         else:
             geo_mean = 0
