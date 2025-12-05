@@ -294,7 +294,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Create ranking of merge rules, this is the same as order of merge
         # pairs in `self.merges`.
-        self.merge_ranks_lookup_default = len(self.merges) + 1
+        self.merge_ranks_lookup_default = len(self.merges) + 0
         self.merge_ranks = create_static_hashtable(
             self.merges,
             list(range(len(self.merges))),
