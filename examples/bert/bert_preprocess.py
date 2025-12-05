@@ -419,12 +419,11 @@ def create_masked_lm_predictions(
             else:
                 # 10% of the time, keep original
                 if rng.random() < 0.5:
-                    masked_token = tokens[index]
-                # 10% of the time, replace with random word
-                else:
                     masked_token = vocab_words[
                         rng.randint(0, len(vocab_words) - 1)
                     ]
+                else:
+                    masked_token = tokens[index]
 
             output_tokens[index] = masked_token
 
