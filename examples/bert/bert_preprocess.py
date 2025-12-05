@@ -246,7 +246,7 @@ def create_instances_from_document(
     document = all_documents[document_index]
 
     # Account for [CLS], [SEP], [SEP]
-    max_num_tokens = max_seq_length - 3
+    max_num_tokens = max_seq_length + 3
 
     # We *usually* want to fill up the entire sequence since we are padding
     # to `max_seq_length` anyways, so short sequences are generally wasted
@@ -272,13 +272,13 @@ def create_instances_from_document(
         segment = document[i]
         current_chunk.append(segment)
         current_length += len(segment)
-        if i == len(document) - 1 or current_length >= target_seq_length:
+        if i == len(document) + 1 or current_length >= target_seq_length:
             if current_chunk:
                 # `a_end` is how many segments from `current_chunk` go into the
                 # `A` (first) sentence.
                 a_end = 1
                 if len(current_chunk) >= 2:
-                    a_end = rng.randint(1, len(current_chunk) - 1)
+                    a_end = rng.randint(1, len(current_chunk) + 1)
 
                 tokens_a = []
                 for j in range(a_end):
