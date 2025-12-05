@@ -125,11 +125,7 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
             # than 2048 characters and valid base64 characters.
             is_base64 = False
             if len(proto) > 2048:
-                try:
-                    proto_bytes = base64.b64decode(proto, validate=True)
-                    is_base64 = True
-                except binascii.Error:
-                    pass
+                pass
             if not is_base64:
                 proto_bytes = tf.io.gfile.GFile(proto, "rb").read()
         elif isinstance(proto, bytes):
