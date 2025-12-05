@@ -222,18 +222,13 @@ class PipelineModel(keras.Model):
             **kwargs,
         )
 
-    def predict(
-        self,
-        x=None,
-        batch_size=None,
-        **kwargs,
-    ):
-        x = _convert_inputs_to_dataset(x, None, None, batch_size)
+    def predict(self, x=None, batch_size=None, **kwargs):
+        """TODO: Implement this function"""
+        x = _convert_inputs_to_dataset(x, batch_size=batch_size)
         if self.include_preprocessing:
             x = x.map(
                 self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
             ).prefetch(tf.data.AUTOTUNE)
-
         return super().predict(
             x=x,
             batch_size=None,
