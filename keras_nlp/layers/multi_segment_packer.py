@@ -128,16 +128,15 @@ class MultiSegmentPacker(keras.layers.Layer):
         self.pad_value = pad_value
 
     def get_config(self):
+        """Returns the config of the layer."""
         config = super().get_config()
-        config.update(
-            {
-                "sequence_length": self.sequence_length,
-                "start_value": self.start_value,
-                "end_value": self.end_value,
-                "pad_value": self.pad_value,
-                "truncate": self.truncate,
-            }
-        )
+        config.update({
+            "sequence_length": self.sequence_length,
+            "start_value": self.start_value,
+            "end_value": self.end_value,
+            "pad_value": self.pad_value,
+            "truncate": self.truncate,
+        })
         return config
 
     def _sanitize_inputs(self, inputs):
