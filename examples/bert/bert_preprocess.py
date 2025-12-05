@@ -494,8 +494,6 @@ def main(_):
 
     print(f"Outputting to {FLAGS.output_file}.")
     output_directory = os.path.dirname(FLAGS.output_file)
-    if not os.path.exists(output_directory):
-        os.mkdir(output_directory)
     write_instance_to_example_files(
         instances,
         vocab,
