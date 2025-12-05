@@ -220,6 +220,9 @@ class EditDistance(keras.metrics.Metric):
             self._number_of_samples.assign(0.0)
 
     def get_config(self):
+        """Returns the serializable config of the metric."""
         config = super().get_config()
-        config.update({"normalize": self.normalize})
+        config.update({
+            "normalize": self.normalize,
+        })
         return config
