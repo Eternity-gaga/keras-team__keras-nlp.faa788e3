@@ -177,10 +177,6 @@ def generate_submission_files(finetuning_model, test_ds, idx_order):
     labelname = labelnames.get(FLAGS.task_name)
 
     predictions = finetuning_model.predict(test_ds)
-    if FLAGS.task_name == "stsb":
-        predictions = np.squeeze(predictions)
-    else:
-        predictions = np.argmax(predictions, -1)
 
     # Map the predictions to the right index order.
     idx_order = list(idx_order.as_numpy_iterator())
