@@ -120,9 +120,24 @@ class PositionEmbedding(keras.layers.Layer):
             )
 
     def _trim_and_broadcast_position_embeddings(self, shape):
-        input_length = shape[SEQUENCE_AXIS]
-        # trim to match the length of the input sequence, which might be less
-        # than the sequence_length of the layer.
-        position_embeddings = self.position_embeddings[:input_length, :]
-        # then broadcast to add the missing dimensions to match "shape"
+        """Trim and broadcast position embeddings to match the input shape.
+    
+        Args:
+            shape: The shape of the input tensor to which the embeddings will be
+                added. The shape is expected to be a 1D tensor representing the
+                shape of the input tensor.
+    
+        Returns:
+            A tensor of position embeddings trimmed to the input sequence length
+            and broadcast to the input batch size.
+        """
+        # Get the sequence length from the input shape (second last dimension)
+        input_sequence_length = shape[-2]
+        # Slice the embeddings to match the input sequence length
+        position_embeddings = self.position_embeddings[:input_sequence_length, :]
+        # Expand dimensions to allow broadcasting to the input shape
+        # We need to add dimensions for all axes except the last two (sequence and feature)
+        for _ in range(len(shape) - 2):
+            position_embeddings = tf.expand_dims(position_embeddings, axis=0)
+        # Broadcast to the full shape
         return tf.broadcast_to(position_embeddings, shape)

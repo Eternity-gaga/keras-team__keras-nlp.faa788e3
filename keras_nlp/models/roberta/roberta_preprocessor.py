@@ -155,47 +155,6 @@ class RobertaPreprocessor(keras.layers.Layer):
     ```
     """
 
-    def __init__(
-        self,
-        tokenizer,
-        sequence_length=512,
-        truncate="round_robin",
-        **kwargs,
-    ):
-        super().__init__(**kwargs)
-
-        self._tokenizer = tokenizer
-
-        self.packer = RobertaMultiSegmentPacker(
-            start_value=self.tokenizer.start_token_id,
-            end_value=self.tokenizer.end_token_id,
-            pad_value=self.tokenizer.pad_token_id,
-            truncate=truncate,
-            sequence_length=sequence_length,
-        )
-
-    @property
-    def tokenizer(self):
-        """The `keras_nlp.models.RobertaTokenizer` used to tokenize strings."""
-        return self._tokenizer
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "tokenizer": keras.layers.serialize(self.tokenizer),
-                "sequence_length": self.packer.sequence_length,
-                "truncate": self.packer.truncate,
-            }
-        )
-        return config
-
-    @classmethod
-    def from_config(cls, config):
-        if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
-        return cls(**config)
-
     def call(self, x, y=None, sample_weight=None):
         x = convert_inputs_to_list_of_tensor_segments(x)
         x = [self.tokenizer(segment) for segment in x]
@@ -206,9 +165,10 @@ class RobertaPreprocessor(keras.layers.Layer):
         }
         return pack_x_y_sample_weight(x, y, sample_weight)
 
-    @classproperty
-    def presets(cls):
-        return copy.deepcopy(backbone_presets)
+    @property
+    def tokenizer(self):
+        """The `keras_nlp.models.RobertaTokenizer` used to tokenize strings."""
+        return self._tokenizer
 
     @classmethod
     @format_docstring(names=", ".join(backbone_presets))
@@ -255,11 +215,6 @@ class RobertaPreprocessor(keras.layers.Layer):
         preprocessor("The quick brown fox jumped.")
         ```
         """
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
 
         tokenizer = RobertaTokenizer.from_preset(preset)
 
@@ -267,15 +222,6 @@ class RobertaPreprocessor(keras.layers.Layer):
         # otherwise check that `sequence_length` not too long.
         metadata = cls.presets[preset]
         max_sequence_length = metadata["config"]["max_sequence_length"]
-        if sequence_length is not None:
-            if sequence_length > max_sequence_length:
-                raise ValueError(
-                    f"`sequence_length` cannot be longer than `{preset}` "
-                    f"preset's `max_sequence_length` of {max_sequence_length}. "
-                    f"Received: {sequence_length}."
-                )
-        else:
-            sequence_length = max_sequence_length
 
         return cls(
             tokenizer=tokenizer,
@@ -283,6 +229,46 @@ class RobertaPreprocessor(keras.layers.Layer):
             truncate=truncate,
             **kwargs,
         )
+
+    def __init__(
+        self,
+        tokenizer,
+        sequence_length=512,
+        truncate="round_robin",
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+
+        self._tokenizer = tokenizer
+
+        self.packer = RobertaMultiSegmentPacker(
+            start_value=self.tokenizer.start_token_id,
+            end_value=self.tokenizer.end_token_id,
+            pad_value=self.tokenizer.pad_token_id,
+            truncate=truncate,
+            sequence_length=sequence_length,
+        )
+
+    @classmethod
+    def from_config(cls, config):
+        if "tokenizer" in config:
+            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
+        return cls(**config)
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "tokenizer": keras.layers.serialize(self.tokenizer),
+                "sequence_length": self.packer.sequence_length,
+                "truncate": self.packer.truncate,
+            }
+        )
+        return config
+
+    @classproperty
+    def presets(cls):
+        return copy.deepcopy(backbone_presets)
 
 
 # TODO: This is a temporary, unexported layer until we find a way to make the
