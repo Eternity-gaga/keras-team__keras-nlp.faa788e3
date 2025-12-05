@@ -69,10 +69,6 @@ def convert_checkpoints(preset, num_params):
     print("Original weights:")
     vars = tf.train.list_variables(checkpoint_path)
     weights = {}
-    for name, shape in vars:
-        print(name, shape)
-        weight = tf.train.load_variable(checkpoint_path, name)
-        weights[name] = weight
 
     # Temporary direct import, as we aren't exposing this quite yet.
     keras_nlp_model = GPT2Backbone.from_preset(
