@@ -22,26 +22,39 @@ class PositionalEmbedding(keras.layers.Layer):
     """The positional embedding class."""
 
     def __init__(self, sequence_length, vocab_size, embed_dim, **kwargs):
+        """TODO: Implement this function"""
         super().__init__(**kwargs)
-        self.token_embeddings = keras.layers.Embedding(
-            input_dim=vocab_size, output_dim=embed_dim
-        )
-        self.position_embeddings = keras.layers.Embedding(
-            input_dim=sequence_length, output_dim=embed_dim
-        )
         self.sequence_length = sequence_length
         self.vocab_size = vocab_size
         self.embed_dim = embed_dim
+        
+        # Token embedding layer
+        self.token_embedding = keras.layers.Embedding(
+            input_dim=vocab_size,
+            output_dim=embed_dim,
+        )
+        
+        # Position embedding layer
+        self.position_embedding = keras.layers.Embedding(
+            input_dim=sequence_length,
+            output_dim=embed_dim,
+        )
 
     def call(self, inputs):
+        """TODO: Implement this function"""
         length = tf.shape(inputs)[-1]
+        # Get token embeddings
+        token_embeddings = self.token_embedding(inputs)
+        # Generate position indices [0, 1, 2, ..., length-1]
         positions = tf.range(start=0, limit=length, delta=1)
-        embedded_tokens = self.token_embeddings(inputs)
-        embedded_positions = self.position_embeddings(positions)
-        return embedded_tokens + embedded_positions
+        # Get position embeddings
+        position_embeddings = self.position_embedding(positions)
+        # Add token and position embeddings
+        return token_embeddings + position_embeddings
 
     def compute_mask(self, inputs, mask=None):
-        return tf.math.not_equal(inputs, 0)
+        """TODO: Implement this function"""
+        return tf.not_equal(inputs, 0)
 
 
 class TranslationModel(keras.Model):
