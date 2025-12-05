@@ -125,7 +125,6 @@ class MultiSegmentPacker(keras.layers.Layer):
         self.truncate = truncate
         self.start_value = start_value
         self.end_value = end_value
-        self.pad_value = pad_value
 
     def get_config(self):
         config = super().get_config()
