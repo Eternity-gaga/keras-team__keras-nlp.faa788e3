@@ -341,19 +341,6 @@ class Bleu(keras.metrics.Metric):
 
         # Tokenize the inputs.
         y_true = self._tokenizer(y_true)
-        y_pred = self._tokenizer(y_pred)
-
-        (
-            bleu_score,
-            matches,
-            possible_matches,
-            translation_length,
-            reference_length,
-        ) = tf.py_function(
-            func=self._calculate_bleu_score,
-            inp=[y_true, y_pred],
-            Tout=[self.dtype, self.dtype, self.dtype, self.dtype, self.dtype],
-        )
 
         self._matches.assign(matches)
         self._possible_matches.assign(possible_matches)
