@@ -60,25 +60,16 @@ def convert_checkpoints(preset, num_params):
     # GPT-2 paths.
     extract_dir = EXTRACT_DIR.format(num_params)
     checkpoint_path = os.path.join(extract_dir, "model.ckpt")
-    config_path = os.path.join(extract_dir, "hparams.json")
 
     with open(config_path, "r") as f:
         cfg = json.load(f)
     print("Config:", cfg)
 
     print("Original weights:")
-    vars = tf.train.list_variables(checkpoint_path)
     weights = {}
     for name, shape in vars:
         print(name, shape)
-        weight = tf.train.load_variable(checkpoint_path, name)
         weights[name] = weight
-
-    # Temporary direct import, as we aren't exposing this quite yet.
-    keras_nlp_model = GPT2Backbone.from_preset(
-        preset,
-        load_weights=False,
-    )
 
     keras_nlp_model.get_layer("token_embedding").embeddings.assign(
         weights["model/wte"]
