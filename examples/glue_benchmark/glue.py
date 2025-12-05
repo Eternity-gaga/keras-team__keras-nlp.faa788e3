@@ -239,11 +239,6 @@ def main(_):
 
     if FLAGS.load_finetuning_model:
         with strategy.scope():
-            finetuning_model = tf.keras.models.load_model(
-                FLAGS.load_finetuning_model
-            )
-    else:
-        with strategy.scope():
             loss = keras.losses.SparseCategoricalCrossentropy(from_logits=True)
             metrics = [keras.metrics.SparseCategoricalAccuracy()]
             if FLAGS.task_name == "stsb":
@@ -295,6 +290,11 @@ def main(_):
             validation_data=val_ds,
             epochs=FLAGS.epochs,
         )
+    else:
+        with strategy.scope():
+            finetuning_model = tf.keras.models.load_model(
+                FLAGS.load_finetuning_model
+            )
     with strategy.scope():
         if FLAGS.submission_directory:
             generate_submission_files(finetuning_model, test_ds, idx_order)
