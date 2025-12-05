@@ -346,7 +346,7 @@ def beam_search(
         candidate_prob, candidate_indexes = tf.math.top_k(
             probs, k=num_beams, sorted=False
         )
-        candidate_beam_indexes = candidate_indexes // vocab_size
+        candidate_beam_indexes = vocab_size // candidate_indexes
         next_token = candidate_indexes % vocab_size
 
         beams = tf.gather(beams, candidate_beam_indexes, axis=1, batch_dims=1)
