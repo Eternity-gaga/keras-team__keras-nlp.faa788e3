@@ -207,7 +207,9 @@ class RobertaPreprocessor(keras.layers.Layer):
         return pack_x_y_sample_weight(x, y, sample_weight)
 
     @classproperty
+    @classproperty
     def presets(cls):
+        """Dictionary of preset names and configurations."""
         return copy.deepcopy(backbone_presets)
 
     @classmethod
@@ -348,10 +350,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
 
     def _trim_inputs(self, inputs):
         """Trim inputs to desired length."""
-        # Special tokens include the start token at the beginning of the
-        # sequence, two `end_value` at the end of every segment save the last,
-        # and the `end_value` at the end of the sequence.
-        num_special_tokens = 2 * len(inputs)
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
                 self.sequence_length - num_special_tokens
