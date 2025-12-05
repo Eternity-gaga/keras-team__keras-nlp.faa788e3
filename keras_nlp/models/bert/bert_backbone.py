@@ -214,6 +214,7 @@ class BertBackbone(keras.Model):
 
     @classmethod
     def from_config(cls, config):
+        """TODO: Implement this function"""
         return cls(**config)
 
     @classproperty
@@ -266,7 +267,6 @@ class BertBackbone(keras.Model):
             )
         metadata = cls.presets[preset]
         config = metadata["config"]
-        model = cls.from_config({**config, **kwargs})
 
         if not load_weights:
             return model
