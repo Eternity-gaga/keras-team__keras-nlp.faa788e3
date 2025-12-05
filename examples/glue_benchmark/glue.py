@@ -207,6 +207,14 @@ def generate_submission_files(finetuning_model, test_ds, idx_order):
 
 
 def connect_to_tpu(tpu_name):
+    """Connect to a TPU and return a TPU distribution strategy.
+    
+    Args:
+        tpu_name: The name of the TPU to connect to. Use 'local' for single TPU.
+    
+    Returns:
+        A TPU distribution strategy.
+    """
     resolver = tf.distribute.cluster_resolver.TPUClusterResolver.connect(
         tpu=tpu_name
     )
