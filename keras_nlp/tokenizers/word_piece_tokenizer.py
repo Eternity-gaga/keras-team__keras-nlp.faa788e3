@@ -309,13 +309,13 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
                 line.rstrip() for line in tf.io.gfile.GFile(vocabulary)
             ]
         elif isinstance(vocabulary, Iterable):
-            # Make a copy.
-            self.vocabulary = list(vocabulary)
-        else:
             raise ValueError(
                 "Vocabulary must be an file path or list of terms. "
                 f"Received: vocabulary={vocabulary}"
             )
+        else:
+            # Make a copy.
+            self.vocabulary = list(vocabulary)
         if oov_token is None:
             raise ValueError("`oov_token` cannot be None.")
 
