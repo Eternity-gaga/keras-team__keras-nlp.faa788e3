@@ -277,48 +277,27 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
     <tf.RaggedTensor [[b'the', b'qu', b'##ick', b'br', b'##own', b'fox']]>
     """
 
-    def __init__(
-        self,
-        vocabulary=None,
-        sequence_length: int = None,
-        lowercase: bool = False,
-        strip_accents: bool = False,
-        split: bool = True,
-        split_on_cjk: bool = True,
-        suffix_indicator: str = "##",
-        oov_token: str = "[UNK]",
-        **kwargs,
-    ) -> None:
-        assert_tf_text_installed(self.__class__.__name__)
-
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
-                raise ValueError(
-                    "Output dtype must be an integer type or a string. "
-                    f"Received: dtype={dtype}"
-                )
-
+    def __init__(self, vocabulary=None, sequence_length: int=None, lowercase:
+        bool=False, strip_accents: bool=False, split: bool=True, split_on_cjk:
+        bool=True, suffix_indicator: str='##', oov_token: str='[UNK]', **kwargs
+        ) ->None:
+        """TODO: Implement this function"""
+        assert_tf_text_installed()
+    
         super().__init__(**kwargs)
-
-        if isinstance(vocabulary, str):
-            self.vocabulary = [
-                line.rstrip() for line in tf.io.gfile.GFile(vocabulary)
-            ]
-        elif isinstance(vocabulary, Iterable):
-            # Make a copy.
-            self.vocabulary = list(vocabulary)
-        else:
+    
+        if vocabulary is None:
             raise ValueError(
-                "Vocabulary must be an file path or list of terms. "
-                f"Received: vocabulary={vocabulary}"
+                "You must supply a `vocabulary` when initializing a "
+                "WordPieceTokenizer."
             )
-        if oov_token is None:
-            raise ValueError("`oov_token` cannot be None.")
-
+    
+        # Load vocabulary from file if needed
+        if isinstance(vocabulary, str):
+            with open(vocabulary, "r", encoding="utf-8") as vocab_file:
+                vocabulary = [line.strip() for line in vocab_file]
+    
+        self.vocabulary = vocabulary
         self.sequence_length = sequence_length
         self.lowercase = lowercase
         self.strip_accents = strip_accents
@@ -326,23 +305,22 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         self.split_on_cjk = split_on_cjk
         self.suffix_indicator = suffix_indicator
         self.oov_token = oov_token
-
-        if oov_token not in self.vocabulary:
-            raise RuntimeError(
-                f'Cannot find `oov_token="{self.oov_token}"` in the '
-                "vocabulary.\n"
-                "You can either update the vocabulary to include "
-                f'`"{self.oov_token}"`, or pass a different value for '
-                "the `oov_token` argument when creating the tokenizer."
+    
+        # Verify oov_token is in vocabulary
+        if oov_token not in vocabulary:
+            raise ValueError(
+                f"OOV token '{oov_token}' not found in vocabulary. "
+                "You must include the OOV token in your vocabulary."
             )
-
+    
+        # Initialize the FastWordPiece tokenizer
         self._fast_word_piece = tf_text.FastWordpieceTokenizer(
             vocab=self.vocabulary,
-            token_out_type=self.compute_dtype,
             suffix_indicator=suffix_indicator,
+            max_bytes_per_word=100,
+            token_out_type=self.compute_dtype,
             unknown_token=oov_token,
             no_pretokenization=True,
-            support_detokenization=True,
         )
 
     def get_vocabulary(self) -> List[str]:
