@@ -73,20 +73,17 @@ def load_data(task_name):
     elif task_name in ("mnli", "mnli_matched", "mnli_mismatched"):
         feature_names = ("premise", "hypothesis")
     elif task_name in "qnli":
-        feature_names = ("question", "sentence")
+        pass
     elif task_name in "qqp":
         feature_names = ("question1", "question2")
     else:
         raise ValueError(f"Unknown task_name {task_name}.")
-
-    test_suffix = ""
     if task_name in ("mnli", "mnli_matched"):
         # For "mnli", just run default to "mnli_matched".
         task_name = "mnli"
         test_suffix = "_matched"
     elif task_name in ("mnli_mismatched",):
         task_name = "mnli"
-        test_suffix = "_mismatched"
 
     def split_features(x):
         features = tuple([x[name] for name in feature_names])
@@ -98,7 +95,6 @@ def load_data(task_name):
         split=["train", "test" + test_suffix, "validation" + test_suffix],
     )
     train_ds = train_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
-    test_ds = test_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
     validation_ds = validation_ds.map(
         split_features, num_parallel_calls=tf.data.AUTOTUNE
     )
