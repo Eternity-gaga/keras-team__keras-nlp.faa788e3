@@ -183,34 +183,6 @@ def main():
 
     print("*************************************\n")
 
-    with open(csv_path, "w") as res_handler:
-        res_handler.write("decoding_strategy,execution_method,time\n")
-        for test_run in TEST_RUNS:
-            decoding_fn = test_run["decoding_fn"]
-            decoding_strategy = decoding_fn.__name__
-
-            for execution_method in test_run["execution_methods"]:
-                print(f"Running {decoding_strategy} in {execution_method} mode")
-
-                if execution_method == "graph":
-                    jit_compile = False
-                elif execution_method == "xla":
-                    jit_compile = True
-
-                time_taken = generate_text(
-                    decoding_fn=decoding_fn,
-                    token_probability_fn=token_logits_fn,
-                    prompt=ds,
-                    text_gen_args=test_run["args"],
-                    jit_compile=jit_compile,
-                )
-                print("Time taken: ", time_taken)
-                res_handler.write(
-                    f"{decoding_strategy},{execution_method}," f"{time_taken}\n"
-                )
-                print()
-            print("*************************************")
-
     print(f"Writing results to {csv_path}")
 
 
