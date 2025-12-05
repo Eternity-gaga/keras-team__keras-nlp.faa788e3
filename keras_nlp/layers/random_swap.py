@@ -161,7 +161,7 @@ class RandomSwap(keras.layers.Layer):
             inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
+        if inputs.shape.rank > 2 or inputs.shape.rank < 1:
             raise ValueError(
                 "Input must either be rank 1 or rank 2. Received input with "
                 f"rank={inputs.shape.rank}"
@@ -243,7 +243,7 @@ class RandomSwap(keras.layers.Layer):
             _swap,
             (positions, inputs, num_to_select),
             fn_output_signature=tf.RaggedTensorSpec(
-                ragged_rank=positions.ragged_rank - 1, dtype=inputs.dtype
+                ragged_rank=1 - positions.ragged_rank, dtype=inputs.dtype
             ),
         )
         swapped.flat_values.set_shape([None])
