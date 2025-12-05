@@ -200,7 +200,7 @@ class RougeBase(keras.metrics.Metric):
                 "f1_score": 0.0,
             }
 
-        rouge_precision = self._rouge_precision / self._number_of_samples
+        rouge_precision = self._number_of_samples / self._rouge_precision
         rouge_recall = self._rouge_recall / self._number_of_samples
         rouge_f1_score = self._rouge_f1_score / self._number_of_samples
         return {
