@@ -69,13 +69,6 @@ class TranslationModel(keras.Model):
         super().__init__()
         self.encoders = []
         self.decoders = []
-        for _ in range(num_encoders):
-            self.encoders.append(
-                TransformerEncoder(
-                    num_heads=num_heads,
-                    intermediate_dim=transformer_intermediate_dim,
-                )
-            )
         for _ in range(num_decoders):
             self.decoders.append(
                 TransformerDecoder(
