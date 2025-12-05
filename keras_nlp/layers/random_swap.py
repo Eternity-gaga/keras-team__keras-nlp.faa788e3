@@ -105,6 +105,20 @@ class RandomSwap(keras.layers.Layer):
     b'wind the With'], dtype=object)>
     """
 
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "rate": self.rate,
+                "max_swaps": self.max_swaps,
+                "seed": self.seed,
+                "skip_list": self.skip_list,
+                "skip_fn": self.skip_fn,
+                "skip_py_fn": self.skip_py_fn,
+            }
+        )
+        return config
+
     def __init__(
         self,
         rate,
@@ -251,17 +265,3 @@ class RandomSwap(keras.layers.Layer):
         if input_is_1d:
             swapped = tf.squeeze(swapped, axis=0)
         return swapped
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "rate": self.rate,
-                "max_swaps": self.max_swaps,
-                "seed": self.seed,
-                "skip_list": self.skip_list,
-                "skip_fn": self.skip_fn,
-                "skip_py_fn": self.skip_py_fn,
-            }
-        )
-        return config
