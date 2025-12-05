@@ -158,42 +158,65 @@ class PipelineModel(keras.Model):
     # ========================================================================
     # Below are overrides to keras.Model methods to apply the functions above.
     # ========================================================================
-    def fit(
-        self,
-        x=None,
-        y=None,
-        batch_size=None,
-        sample_weight=None,
-        validation_data=None,
-        validation_split=None,
-        **kwargs,
-    ):
-        if validation_split and validation_data is None:
-            (x, y, sample_weight), validation_data = _train_validation_split(
-                (x, y, sample_weight), validation_split=validation_split
+    def fit(self, x=None, y=None, batch_size=None, sample_weight=None,
+        validation_data=None, validation_split=None, **kwargs):
+        """Fit the model to the data with optional preprocessing."""
+        # Handle validation split if provided
+        if validation_split is not None and validation_data is not None:
+            raise ValueError(
+                "Only one of `validation_split` and `validation_data` can be "
+                "specified."
             )
 
-        x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
+        if validation_split is not None:
+            # Split the data into training and validation sets
+            train_data, val_data = _train_validation_split(
+                (x, y, sample_weight), validation_split
+            )
+            x_train, y_train, sample_weight_train = train_data
+            x_val, y_val, sample_weight_val = val_data
+        else:
+            x_train, y_train, sample_weight_train = x, y, sample_weight
+            x_val, y_val, sample_weight_val = None, None, None
+
+        # Convert training data to dataset
+        train_ds = _convert_inputs_to_dataset(
+            x_train, y_train, sample_weight_train, batch_size
+        )
         if self.include_preprocessing:
-            x = x.map(
+            train_ds = train_ds.map(
                 self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
             ).prefetch(tf.data.AUTOTUNE)
 
+        # Handle validation data
         if validation_data is not None:
-            if not isinstance(validation_data, tf.data.Dataset):
-                (vx, vy, vsw) = keras.utils.unpack_x_y_sample_weight(
+            if isinstance(validation_data, tf.data.Dataset):
+                val_ds = validation_data
+            else:
+                x_val, y_val, sample_weight_val = keras.utils.unpack_x_y_sample_weight(
                     validation_data
                 )
-                validation_data = _convert_inputs_to_dataset(
-                    vx, vy, vsw, batch_size
+                val_ds = _convert_inputs_to_dataset(
+                    x_val, y_val, sample_weight_val, batch_size
                 )
+        elif validation_split is not None:
+            val_ds = _convert_inputs_to_dataset(
+                x_val, y_val, sample_weight_val, batch_size
+            )
+        else:
+            val_ds = None
+
+        if val_ds is not None and self.include_preprocessing:
+            val_ds = val_ds.map(
+                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
+            ).prefetch(tf.data.AUTOTUNE)
 
         return super().fit(
-            x=x,
+            x=train_ds,
             y=None,
             batch_size=None,
-            sample_weight=None,
-            validation_data=validation_data,
+            validation_data=val_ds,
+            validation_split=None,
             **kwargs,
         )
 
