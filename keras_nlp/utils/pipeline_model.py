@@ -274,11 +274,8 @@ class PipelineModel(keras.Model):
             **kwargs,
         )
 
-    def predict_on_batch(
-        self,
-        x,
-        **kwargs,
-    ):
+    def predict_on_batch(self, x, **kwargs):
+        """TODO: Implement this function"""
         if self.include_preprocessing:
             data = self.preprocess_samples(x)
             x, _, _ = tf.keras.utils.unpack_x_y_sample_weight(data)
