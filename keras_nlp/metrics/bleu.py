@@ -365,12 +365,9 @@ class Bleu(keras.metrics.Metric):
         return self._bleu
 
     def reset_state(self):
-        self._matches.assign(
-            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
-        )
-        self._possible_matches.assign(
-            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
-        )
+        """Resets all of the metric state variables."""
+        self._matches.assign(tf.zeros_like(self._matches))
+        self._possible_matches.assign(tf.zeros_like(self._possible_matches)) 
         self._translation_length.assign(0.0)
         self._reference_length.assign(0.0)
         self._bleu.assign(0.0)
