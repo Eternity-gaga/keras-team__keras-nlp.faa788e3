@@ -88,7 +88,6 @@ def parse_wiki_file(file):
 
 def parse_text_file(file):
     """Read documents from a plain text file."""
-    documents = []
     file_lines = []
     for line in file:
         line = line.strip()
