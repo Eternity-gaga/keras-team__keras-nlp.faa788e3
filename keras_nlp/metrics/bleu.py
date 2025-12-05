@@ -50,7 +50,7 @@ REGEX_PATTERNS = [
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class Bleu(keras.metrics.Metric):
+class Bleu():
     """BLEU metric.
 
     This class implements the BLEU metric. BLEU is generally used to evaluate
