@@ -126,35 +126,21 @@ class FNetEncoder(keras.layers.Layer):
         Returns:
             A Tensor of the same shape as the `inputs`.
         """
-
-        def fourier_transform(input):
-            # Apply FFT on the input and take the real part.
-            # Before we apply fourier transform, let's convert the dtype of the
-            # input tensor to complex64.
-            input = tf.cast(input, tf.complex64)
-            mixing_output = tf.math.real(tf.signal.fft2d(input))
-            return mixing_output
-
-        def add_and_norm(input1, input2, norm_layer):
-            return norm_layer(input1 + input2)
-
-        def feed_forward(input):
-            x = self._intermediate_dense(input)
-            x = self._output_dense(x)
-            return self._output_dropout(x)
-
-        mixing_output = fourier_transform(inputs)
-
-        mixing_output = add_and_norm(
-            inputs, mixing_output, self._mixing_layer_norm
-        )
-
-        feed_forward_output = feed_forward(mixing_output)
-
-        x = add_and_norm(
-            mixing_output, feed_forward_output, self._output_layer_norm
-        )
-        return x
+        # Apply 2D Fourier Transform along sequence and feature dimensions
+        # and take only the real part
+        mixed = tf.signal.fft2d(tf.cast(inputs, dtype=tf.complex64))
+        mixed = tf.math.real(mixed)
+    
+        # Apply layer norm and residual connection
+        mixed = self._mixing_layer_norm(inputs + mixed)
+    
+        # Feedforward network
+        output = self._intermediate_dense(mixed)
+        output = self._output_dense(output)
+        output = self._output_dropout(output)
+    
+        # Apply layer norm and residual connection
+        return self._output_layer_norm(mixed + output)
 
     def get_config(self):
         config = super().get_config()
