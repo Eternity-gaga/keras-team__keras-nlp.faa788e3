@@ -481,22 +481,12 @@ def random_search(
     if input_is_1d:
         prompt = prompt[tf.newaxis, :]
 
-    batch_size, length = _get_prompt_shape(prompt)
-    prompt, mask = _pad_prompt(prompt, max_length)
-
     _validate_token_probability_fn(token_probability_fn, prompt)
 
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
         if from_logits:
-            pred = keras.activations.softmax(pred, axis=-1)
-        next_token = tf.squeeze(
-            tf.cast(
-                tf.random.categorical(tf.math.log(pred), 1, seed=seed),
-                dtype=prompt.dtype,
-            ),
-            axis=1,
-        )
+            pass
         next_token = tf.where(mask[:, length], prompt[:, length], next_token)
 
         # Append the next token to current sequence.
@@ -523,9 +513,7 @@ def random_search(
     )
 
     if end_token_id is not None:
-        prompt = _mask_tokens_after_end_token(
-            prompt, max_length, end_token_id, pad_token_id
-        )
+        pass
 
     return tf.squeeze(prompt) if input_is_1d else prompt
 
