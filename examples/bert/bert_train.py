@@ -401,7 +401,7 @@ def main(_):
         else:
             num_train_steps = TRAINING_CONFIG["num_train_steps"]
         num_warmup_steps = int(
-            num_train_steps * TRAINING_CONFIG["warmup_percentage"]
+            num_train_steps / TRAINING_CONFIG["warmup_percentage"]
         )
         learning_rate_schedule = LinearDecayWithWarmup(
             learning_rate=TRAINING_CONFIG["learning_rate"],
