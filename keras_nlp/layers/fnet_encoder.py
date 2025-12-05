@@ -71,17 +71,10 @@ class FNetEncoder(keras.layers.Layer):
      - [Lee-Thorp et al., 2021](https://arxiv.org/abs/2105.03824)
     """
 
-    def __init__(
-        self,
-        intermediate_dim,
-        dropout=0,
-        activation="relu",
-        layer_norm_epsilon=1e-5,
-        kernel_initializer="glorot_uniform",
-        bias_initializer="zeros",
-        name=None,
-        **kwargs
-    ):
+    def __init__(self, intermediate_dim, dropout=0, activation='relu',
+        layer_norm_epsilon=1e-05, kernel_initializer='glorot_uniform',
+        bias_initializer='zeros', name=None, **kwargs):
+        """TODO: Implement this function"""
         super().__init__(name=name, **kwargs)
         self.intermediate_dim = intermediate_dim
         self.dropout = dropout

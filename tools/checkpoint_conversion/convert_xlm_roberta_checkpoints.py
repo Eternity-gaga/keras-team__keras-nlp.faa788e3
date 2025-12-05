@@ -303,26 +303,26 @@ def check_output(
 
 
 def main(_):
-    assert (
-        FLAGS.preset in PRESET_MAP.keys()
-    ), f'Invalid preset {FLAGS.preset}. Must be one of {",".join(PRESET_MAP.keys())}'
-    size = PRESET_MAP[FLAGS.preset][0]
-    hf_model_name = PRESET_MAP[FLAGS.preset][1]
+    """Convert XLM-RoBERTa checkpoint from PyTorch to KerasNLP format."""
+    # Get preset and corresponding model names
+    preset = FLAGS.preset
+    size, hf_model_name = PRESET_MAP[preset]
 
-    download_model(FLAGS.preset, size)
+    # Download and convert model
+    download_model(preset, size)
+    keras_nlp_model = convert_checkpoints(preset, size)
 
-    keras_nlp_model = convert_checkpoints(FLAGS.preset, size)
-
-    print("\n-> Load HF model.")
-    hf_model = transformers.AutoModel.from_pretrained(hf_model_name)
-    hf_model.eval()
-
+    # Set up tokenizers/preprocessors
     keras_nlp_preprocessor, hf_tokenizer = define_preprocessor(
-        FLAGS.preset, hf_model_name, size
+        preset, hf_model_name, size
     )
 
+    # Load HF model for comparison
+    hf_model = transformers.AutoModel.from_pretrained(hf_model_name)
+
+    # Verify outputs match
     check_output(
-        FLAGS.preset,
+        preset,
         keras_nlp_model,
         keras_nlp_preprocessor,
         hf_model,
