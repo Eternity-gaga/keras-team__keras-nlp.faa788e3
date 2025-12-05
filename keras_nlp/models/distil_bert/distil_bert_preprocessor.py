@@ -120,14 +120,19 @@ class DistilBertPreprocessor(keras.layers.Layer):
         return self._tokenizer
 
     def get_config(self):
+        """Returns the config of the preprocessor.
+
+        The config is a Python dictionary (serializable) containing the configuration
+        of the preprocessor, including the tokenizer configuration and other
+        parameters. This is used to recreate the preprocessor instance when loading
+        a saved model.
+        """
         config = super().get_config()
-        config.update(
-            {
-                "tokenizer": keras.layers.serialize(self.tokenizer),
-                "sequence_length": self.packer.sequence_length,
-                "truncate": self.packer.truncate,
-            }
-        )
+        config.update({
+            "tokenizer": keras.layers.serialize(self.tokenizer),
+            "sequence_length": self.packer.sequence_length,
+            "truncate": self.packer.truncate,
+        })
         return config
 
     @classmethod
