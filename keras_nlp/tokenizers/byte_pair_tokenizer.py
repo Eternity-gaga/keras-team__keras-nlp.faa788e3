@@ -85,22 +85,7 @@ def remove_strings_from_inputs(tensor, string_to_remove):
 
 
 def split_strings_for_bpe(inputs):
-    # We need to recreate the exact behavior of token presplitting in the
-    # original gpt2 tokenizer which uses a lookahead. As re2 does not
-    # support lookahead match, we are using an alternative insert a special
-    # token "६" before leading space of non-space characters and after the
-    # trailing space, e.g., " keras" will be "६ keras".
-    inputs = tf.strings.regex_replace(
-        inputs, rf"( )([^\s{SPECIAL_WHITESPACES}])", r"६\1\2"
-    )
-    inputs = tf.strings.regex_replace(
-        inputs, rf"(\s{SPECIAL_WHITESPACES})$", r"\1६"
-    )
     raw_tokens = tf_text.regex_split(inputs, SPLIT_PATTERN_1, SPLIT_PATTERN_1)
-    # Second pass splits out the last whilespace char or "६".
-    raw_tokens = tf_text.regex_split(
-        raw_tokens, SPLIT_PATTERN_2, SPLIT_PATTERN_2
-    )
     if raw_tokens.shape.rank > 2:
         raw_tokens = raw_tokens.merge_dims(1, 2)
     return remove_strings_from_inputs(raw_tokens, "६")
