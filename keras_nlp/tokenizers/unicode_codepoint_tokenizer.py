@@ -258,22 +258,6 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
         self.output_encoding = output_encoding
         self._vocabulary_size = vocabulary_size
 
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "sequence_length": self.sequence_length,
-                "lowercase": self.lowercase,
-                "normalization_form": self.normalization_form,
-                "errors": self.errors,
-                "replacement_char": self.replacement_char,
-                "input_encoding": self.input_encoding,
-                "output_encoding": self.output_encoding,
-                "vocabulary_size": self._vocabulary_size,
-            }
-        )
-        return config
-
     def vocabulary_size(self) -> int:
         """Get the size of the tokenizer vocabulary. None implies no vocabulary
         size was provided"""
@@ -327,3 +311,19 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
             output_encoding=self.output_encoding,
         )
         return encoded_string
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "sequence_length": self.sequence_length,
+                "lowercase": self.lowercase,
+                "normalization_form": self.normalization_form,
+                "errors": self.errors,
+                "replacement_char": self.replacement_char,
+                "input_encoding": self.input_encoding,
+                "output_encoding": self.output_encoding,
+                "vocabulary_size": self._vocabulary_size,
+            }
+        )
+        return config
