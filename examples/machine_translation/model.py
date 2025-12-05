@@ -53,56 +53,50 @@ class TranslationModel(keras.Model):
     and decoder so that during save/load, the tokenizer is also kept.
     """
 
-    def __init__(
-        self,
-        encoder_tokenizer,
-        decoder_tokenizer,
-        num_encoders,
-        num_decoders,
-        num_heads,
-        transformer_intermediate_dim,
-        encoder_vocab_size,
-        decoder_vocab_size,
-        embed_dim,
-        sequence_length,
-    ):
+    def __init__(self, encoder_tokenizer, decoder_tokenizer, num_encoders,
+        num_decoders, num_heads, transformer_intermediate_dim,
+        encoder_vocab_size, decoder_vocab_size, embed_dim, sequence_length):
+        """TODO: Implement this function"""
         super().__init__()
-        self.encoders = []
-        self.decoders = []
-        for _ in range(num_encoders):
-            self.encoders.append(
-                TransformerEncoder(
-                    num_heads=num_heads,
-                    intermediate_dim=transformer_intermediate_dim,
-                )
-            )
-        for _ in range(num_decoders):
-            self.decoders.append(
-                TransformerDecoder(
-                    num_heads=num_heads,
-                    intermediate_dim=transformer_intermediate_dim,
-                )
-            )
-
         self.encoder_tokenizer = encoder_tokenizer
         self.decoder_tokenizer = decoder_tokenizer
-
+    
+        # Encoder
         self.encoder_embedding = PositionalEmbedding(
             sequence_length=sequence_length,
             vocab_size=encoder_vocab_size,
-            embed_dim=embed_dim,
+            embed_dim=embed_dim
         )
-
+        self.encoders = [
+            TransformerEncoder(
+                num_heads=num_heads,
+                intermediate_dim=transformer_intermediate_dim,
+                activation="relu",
+                dropout=0.1,
+                layer_norm_epsilon=1e-5,
+            )
+            for _ in range(num_encoders)
+        ]
+    
+        # Decoder
         self.decoder_embedding = PositionalEmbedding(
             sequence_length=sequence_length,
             vocab_size=decoder_vocab_size,
-            embed_dim=embed_dim,
+            embed_dim=embed_dim
         )
-
-        self.dense = keras.layers.Dense(
-            decoder_vocab_size,
-            activation="softmax",
-        )
+        self.decoders = [
+            TransformerDecoder(
+                num_heads=num_heads,
+                intermediate_dim=transformer_intermediate_dim,
+                activation="relu",
+                dropout=0.1,
+                layer_norm_epsilon=1e-5,
+            )
+            for _ in range(num_decoders)
+        ]
+    
+        # Output
+        self.dense = keras.layers.Dense(decoder_vocab_size)
 
     def call(self, inputs):
         encoder_input, decoder_input = (
