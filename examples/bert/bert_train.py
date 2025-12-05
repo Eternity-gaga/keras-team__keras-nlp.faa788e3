@@ -433,8 +433,6 @@ def main(_):
     steps_per_epoch = num_train_steps // epochs
 
     callbacks = []
-    if FLAGS.checkpoint_save_directory:
-        callbacks.append(get_checkpoint_callback())
     if FLAGS.tensorboard_log_path:
         callbacks.append(get_tensorboard_callback())
 
