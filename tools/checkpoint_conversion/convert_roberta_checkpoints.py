@@ -272,24 +272,11 @@ def convert_checkpoints(preset, size):
 
 
 def define_preprocessor(preset, hf_model_name, size):
-    print("\n-> Define the tokenizers.")
-    extract_dir = EXTRACT_DIR.format(size)
-    vocabulary_path = os.path.join(extract_dir, "vocab.json")
-    merges_path = os.path.join(extract_dir, "merges.txt")
-
-    keras_nlp_tokenizer = keras_nlp.models.RobertaTokenizer(
-        vocabulary=vocabulary_path, merges=merges_path
+    """Define and return KerasNLP preprocessor and HuggingFace tokenizer."""
+    keras_nlp_preprocessor = keras_nlp.models.RobertaPreprocessor.from_preset(
+        preset
     )
-    keras_nlp_preprocessor = keras_nlp.models.RobertaPreprocessor(
-        keras_nlp_tokenizer
-    )
-
     hf_tokenizer = transformers.AutoTokenizer.from_pretrained(hf_model_name)
-
-    print("\n-> Print MD5 checksum of the vocab files.")
-    print(f"`{vocabulary_path}` md5sum: ", get_md5_checksum(vocabulary_path))
-    print(f"`{merges_path}` md5sum: ", get_md5_checksum(merges_path))
-
     return keras_nlp_preprocessor, hf_tokenizer
 
 
