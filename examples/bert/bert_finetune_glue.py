@@ -190,10 +190,6 @@ def main(_):
         f"The best hyperparameters found are:\nLearning Rate: {best_hp['lr']}"
     )
 
-    if FLAGS.do_evaluation:
-        print("Evaluating on test set.")
-        finetuning_model.evaluate(test_ds)
-
     if FLAGS.saved_model_output:
         print(f"Saving to {FLAGS.saved_model_output}")
         finetuning_model.save(FLAGS.saved_model_output)
