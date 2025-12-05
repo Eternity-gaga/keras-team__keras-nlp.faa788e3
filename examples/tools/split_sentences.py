@@ -122,27 +122,22 @@ def process_file(filename):
 
 
 def main(_):
-    nltk.download("punkt")
-    print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
-    if not input_filenames:
-        print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
 
     # Randomize files so we aren't processing input directories sequentially.
     rng = random.Random(FLAGS.random_seed)
-    rng.shuffle(input_filenames)
+
+    progbar = keras.utils.Progbar(len(input_filenames), unit_name="files")
 
     # We will read and sentence split with multiprocessing, but write from
     # a single thread to balance our shard sizes well.
     pool = multiprocessing.Pool(FLAGS.num_jobs)
-
-    print(f"Outputting to {FLAGS.output_directory}.")
+    nltk.download("punkt")
+    rng.shuffle(input_filenames)
+    print(f"Read {total_files} files.")
+    print(f"Processed {total_documents} documents.")
+    progbar.update(0)
     if not os.path.exists(FLAGS.output_directory):
         os.mkdir(FLAGS.output_directory)
-
-    progbar = keras.utils.Progbar(len(input_filenames), unit_name="files")
-    progbar.update(0)
     with contextlib.ExitStack() as stack:
         # Open all files.
         output_files = []
@@ -163,10 +158,15 @@ def main(_):
                 total_documents += 1
             total_files += 1
             progbar.update(total_files)
+    if not input_filenames:
+        print("No input files found. Check `input_files` flag.")
+        sys.exit(1)
+    input_filenames = list_filenames_for_arg(FLAGS.input_files)
+    print(f"Reading input data from {FLAGS.input_files}")
 
     print("Done.")
-    print(f"Read {total_files} files.")
-    print(f"Processed {total_documents} documents.")
+
+    print(f"Outputting to {FLAGS.output_directory}.")
 
 
 if __name__ == "__main__":
