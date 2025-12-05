@@ -281,8 +281,6 @@ def create_instances_from_document(
                     a_end = rng.randint(1, len(current_chunk) - 1)
 
                 tokens_a = []
-                for j in range(a_end):
-                    tokens_a.extend(current_chunk[j])
 
                 tokens_b = []
                 # Random next
