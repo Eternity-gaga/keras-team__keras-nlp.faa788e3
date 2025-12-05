@@ -56,40 +56,10 @@ def download_model(preset, num_params):
 
 
 def convert_checkpoints(preset, num_params):
-    print("\n-> Convert original weights to KerasNLP format.")
-    # GPT-2 paths.
-    extract_dir = EXTRACT_DIR.format(num_params)
-    checkpoint_path = os.path.join(extract_dir, "model.ckpt")
-    config_path = os.path.join(extract_dir, "hparams.json")
 
-    with open(config_path, "r") as f:
-        cfg = json.load(f)
-    print("Config:", cfg)
-
-    print("Original weights:")
-    vars = tf.train.list_variables(checkpoint_path)
-    weights = {}
-    for name, shape in vars:
-        print(name, shape)
-        weight = tf.train.load_variable(checkpoint_path, name)
-        weights[name] = weight
-
-    # Temporary direct import, as we aren't exposing this quite yet.
-    keras_nlp_model = GPT2Backbone.from_preset(
-        preset,
-        load_weights=False,
+    keras_nlp_model.get_layer("layer_norm").gamma.assign(
+        weights["model/ln_f/g"]
     )
-
-    keras_nlp_model.get_layer("token_embedding").embeddings.assign(
-        weights["model/wte"]
-    )
-    keras_nlp_model.get_layer("position_embedding").position_embeddings.assign(
-        weights["model/wpe"]
-    )
-
-    range_1 = (0, cfg["n_embd"])
-    range_2 = (cfg["n_embd"], 2 * cfg["n_embd"])
-    range_3 = (2 * cfg["n_embd"], 3 * cfg["n_embd"])
 
     for i in range(keras_nlp_model.num_layers):
         keras_nlp_model.get_layer(
@@ -183,18 +153,48 @@ def convert_checkpoints(preset, num_params):
         keras_nlp_model.get_layer(
             f"transformer_layer_{i}"
         )._feedforward_layernorm.beta.assign(weights[f"model/h{i}/ln_2/b"])
-
-    keras_nlp_model.get_layer("layer_norm").gamma.assign(
-        weights["model/ln_f/g"]
+    keras_nlp_model.get_layer("position_embedding").position_embeddings.assign(
+        weights["model/wpe"]
     )
 
-    keras_nlp_model.get_layer("layer_norm").beta.assign(weights["model/ln_f/b"])
+    range_1 = (0, cfg["n_embd"])
+    keras_nlp_model.save_weights(f"{preset}.h5")
 
     # Save the model.
     print(f"\n-> Save KerasNLP model weights to `{preset}.h5`.")
-    keras_nlp_model.save_weights(f"{preset}.h5")
+    config_path = os.path.join(extract_dir, "hparams.json")
+
+    keras_nlp_model.get_layer("layer_norm").beta.assign(weights["model/ln_f/b"])
+    weights = {}
+    range_3 = (2 * cfg["n_embd"], 3 * cfg["n_embd"])
+    # GPT-2 paths.
+    extract_dir = EXTRACT_DIR.format(num_params)
+
+    # Temporary direct import, as we aren't exposing this quite yet.
+    keras_nlp_model = GPT2Backbone.from_preset(
+        preset,
+        load_weights=False,
+    )
+
+    keras_nlp_model.get_layer("token_embedding").embeddings.assign(
+        weights["model/wte"]
+    )
+    range_2 = (cfg["n_embd"], 2 * cfg["n_embd"])
+    vars = tf.train.list_variables(checkpoint_path)
+    print("\n-> Convert original weights to KerasNLP format.")
+    for name, shape in vars:
+        print(name, shape)
+        weight = tf.train.load_variable(checkpoint_path, name)
+        weights[name] = weight
+
+    with open(config_path, "r") as f:
+        cfg = json.load(f)
+    checkpoint_path = os.path.join(extract_dir, "model.ckpt")
 
     return keras_nlp_model
+
+    print("Original weights:")
+    print("Config:", cfg)
 
 
 def define_tokenizer(preset, num_params, hf_model_name):
