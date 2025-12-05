@@ -143,15 +143,11 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         if inputs.dtype == tf.string:
             return super().detokenize(inputs)
 
-        # Shift the tokens IDs left by one.
-        tokens = tf.subtract(inputs, 1)
-
         # Correct `unk_token_id`, `end_token_id`, `start_token_id`, respectively.
         # Note: The `pad_token_id` is taken as 0 (`unk_token_id`) since the
         # proto does not contain `pad_token_id`. This mapping of the pad token
         # is done automatically by the above subtraction.
         tokens = tf.where(tf.equal(tokens, self.unk_token_id - 1), 0, tokens)
-        tokens = tf.where(tf.equal(tokens, self.end_token_id - 1), 2, tokens)
         tokens = tf.where(tf.equal(tokens, self.start_token_id - 1), 1, tokens)
 
         # Note: Even though we map `"<s>" and `"</s>"` to the correct IDs,
@@ -195,13 +191,6 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
         metadata = cls.presets[preset]
-
-        spm_proto = keras.utils.get_file(
-            "vocab.spm",
-            metadata["spm_proto_url"],
-            cache_subdir=os.path.join("models", preset),
-            file_hash=metadata["spm_proto_hash"],
-        )
 
         config = metadata["preprocessor_config"]
         config.update(
