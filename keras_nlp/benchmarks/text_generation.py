@@ -141,11 +141,16 @@ def generate_text(
     jit_compile,
 ):
     class TestModel(tf.keras.Model):
+
         def call(self, inputs):
+            """TODO: Implement this function"""
+            # Get the logits for the next token
+            logits = token_probability_fn(inputs)
+            # Generate text using the specified decoding function
             generated = decoding_fn(
                 token_probability_fn=token_probability_fn,
                 prompt=inputs,
-                **text_gen_args,
+                **text_gen_args
             )
             return generated
 
