@@ -102,38 +102,38 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
 
 
 def main(_):
-    loaded_model = keras.models.load_model(FLAGS.saved_model_path)
+    """Run machine translation on given inputs or examples."""
+    # Load the saved model
+    model = keras.models.load_model(FLAGS.saved_model_path)
 
-    decoder_tokenizer = loaded_model.decoder_tokenizer
-    vocab = decoder_tokenizer.get_vocabulary()
-    index_lookup_table = dict(zip(range(len(vocab)), vocab))
+    # Prepare decoder lookup table
+    decoder_tokenizer = model.decoder_tokenizer
+    decoder_vocab = decoder_tokenizer.get_vocabulary()
+    lookup_table = {i: word for i, word in enumerate(decoder_vocab)}
 
-    if FLAGS.inputs is not None:
-        # Run inference on user-specified sentence.
-        translated = decode_sequence(
+    if FLAGS.inputs:
+        # Translate the provided input
+        output = decode_sequence(
             FLAGS.inputs,
-            loaded_model,
+            model,
             FLAGS.sequence_length,
-            index_lookup_table,
+            lookup_table,
         )
-        logging.info(f"Translated results: {translated}")
-
+        logging.info("Input: %s", FLAGS.inputs)
+        logging.info("Output: %s", output)
     else:
-        translated = []
-        for example in EXAMPLES:
-            translated.append(
-                decode_sequence(
-                    example[0],
-                    loaded_model,
-                    FLAGS.sequence_length,
-                    index_lookup_table,
-                )
+        # Run through example sentences
+        for input_sentence, target_sentence in EXAMPLES:
+            output = decode_sequence(
+                input_sentence,
+                model,
+                FLAGS.sequence_length,
+                lookup_table,
             )
-
-        for i in range(len(EXAMPLES)):
-            print("ENGLISH SENTENCE: ", EXAMPLES[i][0])
-            print("MACHINE TRANSLATED RESULT: ", translated[i])
-            print("GOLDEN: ", EXAMPLES[i][1])
+            logging.info("Input: %s", input_sentence)
+            logging.info("Target: %s", target_sentence)
+            logging.info("Output: %s", output)
+            logging.info("---")
 
 
 if __name__ == "__main__":
