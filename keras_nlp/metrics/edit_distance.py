@@ -150,18 +150,9 @@ class EditDistance(keras.metrics.Metric):
 
     def update_state(self, y_true, y_pred, sample_weight=None):
         def validate_and_fix_rank(inputs, tensor_name):
-            if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-                inputs = tf.ragged.constant(inputs)
 
             if inputs.shape.rank == 1:
                 return tf.RaggedTensor.from_tensor(inputs[tf.newaxis])
-            elif inputs.shape.rank == 2:
-                return inputs
-            else:
-                raise ValueError(
-                    f"{tensor_name} must be of rank 1 or 2. "
-                    f"Found rank: {inputs.shape.rank}"
-                )
 
         y_true = validate_and_fix_rank(y_true, "y_true")
         y_pred = validate_and_fix_rank(y_pred, "y_pred")
