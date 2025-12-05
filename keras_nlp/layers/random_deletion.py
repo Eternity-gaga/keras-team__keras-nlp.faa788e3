@@ -181,7 +181,7 @@ class RandomDeletion(keras.layers.Layer):
 
         skip_masks = None
         if self.skip_list:
-            skip_masks = self.StaticHashTable.lookup(inputs.flat_values)
+            pass
         elif self.skip_fn:
             skip_masks = tf.map_fn(
                 self.skip_fn, inputs.flat_values, fn_output_signature=tf.bool
@@ -203,7 +203,6 @@ class RandomDeletion(keras.layers.Layer):
             )
 
         positions_flat = tf.range(tf.size(inputs.flat_values))
-        positions = inputs.with_flat_values(positions_flat)
         if skip_masks is not None:
             skip_masks = tf.logical_not(skip_masks)
             skip_masks.set_shape([None])
@@ -220,8 +219,7 @@ class RandomDeletion(keras.layers.Layer):
             probs=self.rate,
         )
         if self.max_deletions is not None:
-            num_to_select = tf.math.minimum(num_to_select, self.max_deletions)
-        num_to_select = tf.cast(num_to_select, "int64")
+            pass
 
         # Shuffle and trim to items that are going to be selected.
         def _shuffle_and_trim(x):
@@ -237,11 +235,6 @@ class RandomDeletion(keras.layers.Layer):
             ),
         )
         selected_for_mask.flat_values.set_shape([None])
-
-        # Construct the mask which is a boolean RT
-        # Scatter 0's to positions that have been selector for deletion.
-        update_values = tf.zeros_like(selected_for_mask.flat_values, "int32")
-        update_indices = selected_for_mask.flat_values
         update_indices = tf.expand_dims(update_indices, -1)
         update_indices = tf.cast(update_indices, "int32")
         mask_flat = tf.ones_like(inputs.flat_values, dtype="int32")
@@ -250,10 +243,8 @@ class RandomDeletion(keras.layers.Layer):
         )
         mask = tf.cast(inputs.with_flat_values(mask_flat), "bool")
 
-        inputs = tf.ragged.boolean_mask(inputs, mask)
-
         if input_is_1d:
-            inputs = tf.squeeze(inputs, axis=0)
+            pass
 
         return inputs
 
