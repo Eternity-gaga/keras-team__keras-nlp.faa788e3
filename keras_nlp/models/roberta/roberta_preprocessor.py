@@ -197,14 +197,36 @@ class RobertaPreprocessor(keras.layers.Layer):
         return cls(**config)
 
     def call(self, x, y=None, sample_weight=None):
-        x = convert_inputs_to_list_of_tensor_segments(x)
-        x = [self.tokenizer(segment) for segment in x]
-        token_ids = self.packer(x)
-        x = {
+        """Preprocess inputs for the RoBERTa model.
+    
+        Args:
+            x: Input to be preprocessed. Can be a string, list of strings,
+                or multiple string segments to be packed.
+            y: Label data. Will be passed through unaltered.
+            sample_weight: Sample weight data. Will be passed through unaltered.
+    
+        Returns:
+            A dictionary with keys `"token_ids"`, `"segment_ids"`, `"padding_mask"`
+            that can be passed directly to a RoBERTa model, along with `y` and
+            `sample_weight` if they were provided.
+        """
+        inputs = convert_inputs_to_list_of_tensor_segments(x)
+        tokenized_inputs = [self.tokenizer(segment) for segment in inputs]
+        token_ids = self.packer(tokenized_inputs)
+    
+        # Create segment IDs (all zeros since RoBERTa doesn't use them)
+        segment_ids = tf.zeros_like(token_ids)
+    
+        # Create padding mask
+        padding_mask = tf.cast(tf.not_equal(token_ids, self.tokenizer.pad_token_id), tf.int32)
+    
+        outputs = {
             "token_ids": token_ids,
-            "padding_mask": token_ids != self.tokenizer.pad_token_id,
+            "segment_ids": segment_ids,
+            "padding_mask": padding_mask,
         }
-        return pack_x_y_sample_weight(x, y, sample_weight)
+    
+        return pack_x_y_sample_weight(outputs, y, sample_weight)
 
     @classproperty
     def presets(cls):
@@ -384,23 +406,17 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         return token_ids
 
     def call(self, inputs):
-        def to_ragged(x):
-            return tf.RaggedTensor.from_tensor(x[tf.newaxis, :])
-
-        # If rank 1, add a batch dim.
-        rank_1 = inputs[0].shape.rank == 1
-        if rank_1:
-            inputs = [to_ragged(x) for x in inputs]
-
+        """Process input segments into packed model inputs."""
+        # Trim inputs to fit within sequence_length.
         segments = self._trim_inputs(inputs)
+        # Combine inputs with start and end tokens.
         token_ids = self._combine_inputs(segments)
-        # Pad to dense tensor output.
-        shape = tf.cast([-1, self.sequence_length], tf.int64)
-        token_ids = token_ids.to_tensor(
-            shape=shape, default_value=self.pad_value
+        # Pad to desired length.
+        shape = tf.shape(token_ids)
+        pad_amt = self.sequence_length - shape[1]
+        token_ids = tf.pad(
+            token_ids,
+            [[0, 0], [0, pad_amt]],
+            constant_values=self.pad_value,
         )
-        # Remove the batch dim if added.
-        if rank_1:
-            token_ids = tf.squeeze(token_ids, 0)
-
-        return token_ids
+        return token_ids[:, : self.sequence_length]
