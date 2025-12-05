@@ -92,9 +92,11 @@ class Tokenizer(keras.layers.Layer):
             *args: Additional positional arguments.
             **kwargs: Additional keyword arguments.
         """
+        """TODO: Implement this function"""
         raise NotImplementedError(
             "No implementation of `detokenize()` was found for "
-            f"{self.__class__.__name__}."
+            f"{self.__class__.__name__}. This tokenizer does not implement "
+            "`detokenize()`."
         )
 
     def get_vocabulary(self) -> List[str]:
