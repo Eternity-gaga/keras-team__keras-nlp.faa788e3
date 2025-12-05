@@ -76,23 +76,4 @@ def convert_inputs_to_list_of_tensor_segments(x):
         isinstance(x, (list, tuple)) and x and isinstance(x[0], (str, bytes))
     )
     is_tensor_list = isinstance(x, (list, tuple)) and x and is_tensor_type(x[0])
-
-    if is_string or is_string_list:
-        # Automatically convert raw strings or string lists to tensors.
-        # Wrap this input as a single (possibly batched) segment.
-        x = [tf.convert_to_tensor(x)]
-    elif is_tensor:
-        # Automatically wrap a single tensor as a single segment.
-        x = [x]
-    elif is_tensor_list:
-        # Pass lists of tensors though unaltered.
-        x = x
-    else:
-        # Error for all other input.
-        raise ValueError(
-            f"Unsupported input for `x`. `x` should be a string, a list of "
-            "strings, or a list of tensors. If passing multiple segments "
-            "which should packed together, please convert your inputs to a "
-            f"list of tensors. Received `x={x}`"
-        )
     return x
