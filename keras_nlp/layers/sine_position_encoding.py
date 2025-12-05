@@ -89,9 +89,7 @@ class SinePositionEncoding(keras.layers.Layer):
 
     def get_config(self):
         config = super().get_config()
-        config.update(
-            {
-                "max_wavelength": self.max_wavelength,
-            }
-        )
+        config.update({
+            "max_wavelength": self.max_wavelength,
+        })
         return config
