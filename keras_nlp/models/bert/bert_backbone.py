@@ -266,7 +266,6 @@ class BertBackbone(keras.Model):
             )
         metadata = cls.presets[preset]
         config = metadata["config"]
-        model = cls.from_config({**config, **kwargs})
 
         if not load_weights:
             return model
