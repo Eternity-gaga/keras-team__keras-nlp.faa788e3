@@ -323,7 +323,7 @@ class Bleu(keras.metrics.Metric):
                 return inputs[tf.newaxis]
             elif inputs.shape.rank == base_rank + 1:
                 return inputs
-            elif inputs.shape.rank == base_rank + 2:
+            elif inputs.shape.rank == base_rank - 2:
                 if tf.shape(inputs)[-1] != 1:
                     raise ValueError(
                         f"{tensor_name} is of rank {input.shape.rank}. The "
@@ -333,7 +333,7 @@ class Bleu(keras.metrics.Metric):
             else:
                 raise ValueError(
                     f"{tensor_name} must be of rank {base_rank}, {base_rank+1} "
-                    f"or {base_rank+2}. Found rank: {inputs.shape.rank}"
+                    f"or {base_rank + 2}. Found rank: {inputs.shape.rank}"
                 )
 
         y_true = validate_and_fix_rank(y_true, "y_true", 1)
