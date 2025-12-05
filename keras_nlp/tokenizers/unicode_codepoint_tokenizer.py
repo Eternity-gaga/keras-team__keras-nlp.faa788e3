@@ -291,10 +291,6 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
         if self.lowercase:
             inputs = tf_text.case_fold_utf8(inputs)
 
-        # Optionally normalize the text to a given form
-        if self.normalization_form:
-            inputs = tf_text.normalize_utf8(inputs, self.normalization_form)
-
         tokens = tf.strings.unicode_decode(
             inputs,
             errors=self.errors,
@@ -310,11 +306,6 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
 
         if scalar_input:
             tokens = tf.squeeze(tokens, 0)
-
-        # Optionally clamps the output code point values to be in the
-        # range [0, vocabulary_size)
-        if self._vocabulary_size:
-            tokens = tf.clip_by_value(tokens, 0, self._vocabulary_size - 1)
 
         return tokens
 
