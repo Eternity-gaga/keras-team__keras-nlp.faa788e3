@@ -160,8 +160,10 @@ class BertClassifier(PipelineModel):
         return cls(**config)
 
     @classproperty
+    @classproperty
     def presets(cls):
-        return copy.deepcopy({**backbone_presets, **classifier_presets})
+        """Dictionary of preset names and configurations."""
+        return {**backbone_presets, **classifier_presets}
 
     @classmethod
     @format_docstring(names=PRESET_NAMES)
