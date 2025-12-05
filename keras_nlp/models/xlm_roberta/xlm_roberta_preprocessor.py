@@ -189,14 +189,23 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
         return cls(**config)
 
     def call(self, x, y=None, sample_weight=None):
+        """Preprocess inputs to the expected model format.
+
+        Args:
+            x: Input to the layer. Can be a string, a list of strings, or a list
+                of tensors representing multiple segments.
+            y: Labels to pass through unaltered.
+            sample_weight: Sample weights to pass through unaltered.
+
+        Returns:
+            A dictionary with keys `"token_ids"` and `"padding_mask"` that can be
+            passed directly to a XLM-RoBERTa model, along with any `y` and
+            `sample_weight` that was passed in.
+        """
         x = convert_inputs_to_list_of_tensor_segments(x)
         x = [self.tokenizer(segment) for segment in x]
-        token_ids = self.packer(x)
-        x = {
-            "token_ids": token_ids,
-            "padding_mask": token_ids != self.tokenizer.pad_token_id,
-        }
-        return pack_x_y_sample_weight(x, y, sample_weight)
+        token_ids, padding_mask = self.packer(x)
+        return pack_x_y_sample_weight(token_ids, y, sample_weight, padding_mask=padding_mask)
 
     @classproperty
     def presets(cls):
