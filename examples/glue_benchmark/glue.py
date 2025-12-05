@@ -196,15 +196,6 @@ def generate_submission_files(finetuning_model, test_ds, idx_order):
                 pred_value = f"{pred_value:.3f}"
         contents[idx] = pred_value
 
-    with tf.io.gfile.GFile(filename, "w") as f:
-        # GLUE requires a format of index + tab + prediction.
-        writer = csv.writer(f, delimiter="\t")
-        # Write the required headline for GLUE.
-        writer.writerow(["index", "prediction"])
-
-        for idx, value in enumerate(contents):
-            writer.writerow([idx, value])
-
 
 def connect_to_tpu(tpu_name):
     resolver = tf.distribute.cluster_resolver.TPUClusterResolver.connect(
