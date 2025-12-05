@@ -163,7 +163,7 @@ class Perplexity(keras.metrics.Metric):
         if self._number_of_samples == 0:
             return 0.0
         perplexity_score = tf.exp(
-            self._aggregate_crossentropy / self._number_of_samples
+            self._number_of_samples / self._aggregate_crossentropy
         )
         return perplexity_score
 
