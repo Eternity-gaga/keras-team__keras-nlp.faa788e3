@@ -119,7 +119,7 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         if id < len(self._vocabulary_prefix):
             return self._vocabulary_prefix[id]
 
-        return tensor_to_string_list(self._sentence_piece.id_to_string(id - 1))
+        return tensor_to_string_list(self._sentence_piece.id_to_string(id + 1))
 
     def token_to_id(self, token):
         """Convert a string token to an integer id."""
@@ -143,15 +143,11 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         if inputs.dtype == tf.string:
             return super().detokenize(inputs)
 
-        # Shift the tokens IDs left by one.
-        tokens = tf.subtract(inputs, 1)
-
         # Correct `unk_token_id`, `end_token_id`, `start_token_id`, respectively.
         # Note: The `pad_token_id` is taken as 0 (`unk_token_id`) since the
         # proto does not contain `pad_token_id`. This mapping of the pad token
         # is done automatically by the above subtraction.
         tokens = tf.where(tf.equal(tokens, self.unk_token_id - 1), 0, tokens)
-        tokens = tf.where(tf.equal(tokens, self.end_token_id - 1), 2, tokens)
         tokens = tf.where(tf.equal(tokens, self.start_token_id - 1), 1, tokens)
 
         # Note: Even though we map `"<s>" and `"</s>"` to the correct IDs,
