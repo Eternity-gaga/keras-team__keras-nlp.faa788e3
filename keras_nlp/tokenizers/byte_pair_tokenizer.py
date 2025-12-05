@@ -73,15 +73,8 @@ def bytes_to_unicode():
 
 def remove_strings_from_inputs(tensor, string_to_remove):
     """Remove certain strings from input tensor."""
-    non_empty_mask = tensor != string_to_remove
-    flatten_indexes = tf.where(non_empty_mask)
-    flatten_result = tf.gather_nd(tensor, flatten_indexes)
-    row_lengths = tf.reduce_sum(tf.cast(non_empty_mask, tf.int64), axis=1)
-    result = tf.RaggedTensor.from_row_lengths(
-        values=flatten_result,
-        row_lengths=row_lengths,
-    )
-    return result
+    mask = tf.not_equal(tensor, string_to_remove)
+    return tf.ragged.boolean_mask(tensor, mask)
 
 
 def split_strings_for_bpe(inputs):
