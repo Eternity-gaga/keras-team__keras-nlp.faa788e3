@@ -383,8 +383,6 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         return config
 
     def tokenize(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
 
         scalar_input = inputs.shape.rank == 0
         inputs = pretokenize(
@@ -407,10 +405,6 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
             output_shape = tokens.shape.as_list()
             output_shape[-1] = self.sequence_length
             tokens = tokens.to_tensor(shape=output_shape)
-        # Convert to a dense output if input in scalar
-        if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
-            tf.ensure_shape(tokens, shape=[self.sequence_length])
 
         return tokens
 
