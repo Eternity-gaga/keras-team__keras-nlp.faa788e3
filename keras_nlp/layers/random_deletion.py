@@ -140,7 +140,7 @@ class RandomDeletion(keras.layers.Layer):
                 f"Received max_deletions={max_deletions}."
             )
 
-        if self.rate > 1 or self.rate < 0:
+        if self.rate < 0 or self.rate > 1:
             raise ValueError(
                 "Rate must be between 0 and 1 (both inclusive)."
                 f"Received: rate={rate}"
@@ -156,7 +156,7 @@ class RandomDeletion(keras.layers.Layer):
             self.StaticHashTable = tf.lookup.StaticHashTable(
                 tf.lookup.KeyValueTensorInitializer(
                     tf.convert_to_tensor(self.skip_list),
-                    tf.convert_to_tensor([True] * len(self.skip_list)),
+                    tf.convert_to_tensor(len(self.skip_list) * [True]),
                 ),
                 default_value=False,
             )
