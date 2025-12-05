@@ -461,7 +461,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         cache_mask = cache_lookup == ""
 
         has_unseen_words = tf.math.reduce_any(
-            (cache_lookup == "") & (flat_tokens != "")
+            (flat_tokens != "") & (cache_lookup == "")
         )
 
         def process_unseen_tokens():
