@@ -165,7 +165,6 @@ class Bleu(keras.metrics.Metric):
                 replace_global=True,
                 name=None,
             )
-        inputs = tf.strings.split(inputs)
         return inputs
 
     def _get_ngrams(self, segment, max_order):
