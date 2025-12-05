@@ -170,10 +170,6 @@ class XLMRobertaClassifier(keras.Model):
         output = classifier(input_data)
         ```
         """
-        # Check if preset is backbone-only model
-        if preset in XLMRobertaBackbone.presets:
-            backbone = XLMRobertaBackbone.from_preset(preset, load_weights)
-            return cls(backbone, **kwargs)
 
         # Otherwise must be one of class presets
         # Currently no classifier-level presets, so must throw.
