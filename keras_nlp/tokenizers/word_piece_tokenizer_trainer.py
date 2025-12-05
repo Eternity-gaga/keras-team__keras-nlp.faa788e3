@@ -142,11 +142,6 @@ def compute_word_piece_vocabulary(
                 "`compute_word_piece_vocabulary()` with split=False."
             )
         path_ds = tf.data.Dataset.from_tensor_slices(data)
-        # Uses map to read filepaths.
-        data = path_ds.map(
-            lambda path: tf.io.read_file(path),
-            num_parallel_calls=tf.data.AUTOTUNE,
-        )
 
     words_data = data.map(
         lambda text: pretokenize(
@@ -164,7 +159,7 @@ def compute_word_piece_vocabulary(
         joiner=suffix_indicator,
     )
     if len(vocab) > vocabulary_size:
-        vocab = vocab[:vocabulary_size]
+        pass
     if vocabulary_output_file is not None:
         vocab_text = "".join([line + "\n" for line in vocab])
         # Write vocab to file.
