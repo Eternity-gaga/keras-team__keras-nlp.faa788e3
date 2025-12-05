@@ -153,121 +153,63 @@ class ByteTokenizer(tokenizer.Tokenizer):
     'heXllo'
     """
 
-    def __init__(
-        self,
-        lowercase: bool = True,
-        sequence_length: int = None,
-        normalization_form: str = None,
-        errors: str = "replace",
-        replacement_char: int = 65533,
-        **kwargs,
-    ):
+    def __init__(self, lowercase: bool=True, sequence_length: int=None,
+        normalization_form: str=None, errors: str='replace',
+        replacement_char: int=65533, **kwargs):
         assert_tf_text_installed(self.__class__.__name__)
-
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer:
-                raise ValueError(
-                    "Output dtype must be an integer type. "
-                    f"Received: dtype={dtype}"
-                )
-
-        # Check normalization_form.
-        if normalization_form not in (None, "NFC", "NFKC", "NFD", "NFKD"):
-            raise ValueError(
-                '`normalization_form` must be one of None, "NFC", "NFKC", '
-                '"NFD", "NFKD". Received: normalization_form='
-                f"{normalization_form}"
-            )
-
-        # Check errors.
-        if errors not in ("strict", "replace", "ignore"):
-            raise ValueError(
-                '`errors` must be one of "strict", "replace", "ignore" '
-                f"Received: errors={errors}"
-            )
-
+        
         super().__init__(**kwargs)
-
+        
         self.lowercase = lowercase
         self.sequence_length = sequence_length
         self.normalization_form = normalization_form
         self.errors = errors
         self.replacement_char = replacement_char
 
-        self._char_lst = tf.constant(
-            [i.tobytes() for i in np.arange(256, dtype=np.uint8)]
-        )
-
     def vocabulary_size(self) -> int:
-        """Get the size of the tokenizer vocabulary."""
         return 256
 
     def tokenize(self, inputs):
-
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
 
-        scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
-
-        # Optional: Lowercase the input.
+        # Convert to lowercase if specified
         if self.lowercase:
             inputs = tf_text.case_fold_utf8(inputs)
 
-        # Optional: Normalize unicode.
+        # Normalize if specified
         if self.normalization_form is not None:
             inputs = tf_text.normalize_utf8(inputs, self.normalization_form)
 
-        # Tokenize input strings.
-        tokens = tf.strings.bytes_split(inputs)
-        tokens = tf.squeeze(
-            tf.ragged.map_flat_values(tf.io.decode_raw, tokens, tf.uint8), -1
-        )
+        # Convert to bytes and then to integer values
+        tokens = tf.strings.unicode_decode(inputs, "UTF-8", errors="replace")
         tokens = tf.cast(tokens, self.compute_dtype)
 
-        # Convert to a dense output if `sequence_length` is set.
-        if self.sequence_length:
+        # Handle sequence length if specified
+        if self.sequence_length is not None:
             output_shape = tokens.shape.as_list()
             output_shape[-1] = self.sequence_length
             tokens = tokens.to_tensor(shape=output_shape)
 
-        if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
         return tokens
 
     def detokenize(self, inputs):
-        # Remove trailing padding tokens, so that trailing "\x00" bytes don't
-        # show up in the detokenized output.
-        inputs = tf.ragged.boolean_mask(inputs, tf.not_equal(inputs, 0))
-
-        decoded = tf.strings.reduce_join(
-            tf.gather(self._char_lst, inputs), axis=-1
-        )
-
-        # Handle errors if an invalid byte sequence is encountered.
-        decoded = tf.strings.unicode_transcode(
-            decoded,
-            "UTF-8",
+        # Convert to bytes and then to string
+        inputs = tf.cast(inputs, tf.int32)
+        return tf.strings.unicode_encode(
+            inputs,
             "UTF-8",
             errors=self.errors,
-            replacement_char=self.replacement_char,
+            replacement_char=self.replacement_char
         )
-        return decoded
 
     def get_config(self):
         config = super().get_config()
-        config.update(
-            {
-                "lowercase": self.lowercase,
-                "sequence_length": self.sequence_length,
-                "normalization_form": self.normalization_form,
-                "errors": self.errors,
-                "replacement_char": self.replacement_char,
-            }
-        )
+        config.update({
+            "lowercase": self.lowercase,
+            "sequence_length": self.sequence_length,
+            "normalization_form": self.normalization_form,
+            "errors": self.errors,
+            "replacement_char": self.replacement_char,
+        })
         return config
