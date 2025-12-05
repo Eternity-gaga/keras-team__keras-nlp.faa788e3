@@ -799,14 +799,10 @@ def top_p_search(
             sorted_preds,
             tf.zeros(tf.shape(pred), dtype=sorted_preds.dtype),
         )
-        sorted_next_token = tf.random.categorical(
-            tf.math.log(probs), 1, seed=seed
-        )
         next_token = tf.gather_nd(
             sorted_indices, sorted_next_token, batch_dims=1
         )
         next_token = tf.cast(next_token, dtype=prompt.dtype)
-        next_token = tf.where(mask[:, length], prompt[:, length], next_token)
 
         # Append the next token to current sequence.
         prompt = tf.tensor_scatter_nd_update(
