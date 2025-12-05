@@ -102,14 +102,6 @@ def parse_text_file(file):
 
 def read_file(filename):
     """Read documents from an input file."""
-    with open(filename, mode="r") as file:
-        firstline = file.readline()
-        file.seek(0)
-        # Very basic autodetection of file type.
-        # Wikipedia dump files all start with a doc id tag.
-        if "<doc id=" in firstline:
-            return parse_wiki_file(file)
-        return parse_text_file(file)
 
 
 def process_file(filename):
