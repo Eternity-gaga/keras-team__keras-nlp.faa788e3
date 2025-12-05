@@ -89,114 +89,74 @@ class BertBackbone(keras.Model):
     ```
     """
 
-    def __init__(
-        self,
-        vocabulary_size,
-        num_layers,
-        num_heads,
-        hidden_dim,
-        intermediate_dim,
-        dropout=0.1,
-        max_sequence_length=512,
-        num_segments=2,
-        **kwargs,
-    ):
+    def __init__(self, vocabulary_size, num_layers, num_heads, hidden_dim,
+        intermediate_dim, dropout=0.1, max_sequence_length=512, num_segments=2,
+        **kwargs):
+        # Call the super class constructor
+        super().__init__(**kwargs)
 
-        # Index of classification token in the vocabulary
-        cls_token_index = 0
-        # Inputs
-        token_id_input = keras.Input(
-            shape=(None,), dtype="int32", name="token_ids"
-        )
-        segment_id_input = keras.Input(
-            shape=(None,), dtype="int32", name="segment_ids"
-        )
-        padding_mask = keras.Input(
-            shape=(None,), dtype="int32", name="padding_mask"
-        )
+        # Store config parameters
+        self.vocabulary_size = vocabulary_size
+        self.num_layers = num_layers
+        self.num_heads = num_heads
+        self.hidden_dim = hidden_dim
+        self.intermediate_dim = intermediate_dim
+        self.dropout = dropout
+        self.max_sequence_length = max_sequence_length
+        self.num_segments = num_segments
 
-        # Embed tokens, positions, and segment ids.
-        token_embedding_layer = keras.layers.Embedding(
+        # Token embedding layer
+        self.token_embedding = keras.layers.Embedding(
             input_dim=vocabulary_size,
             output_dim=hidden_dim,
             embeddings_initializer=bert_kernel_initializer(),
             name="token_embedding",
         )
-        token_embedding = token_embedding_layer(token_id_input)
-        position_embedding = PositionEmbedding(
+
+        # Position embedding layer
+        self.position_embedding = PositionEmbedding(
             initializer=bert_kernel_initializer(),
             sequence_length=max_sequence_length,
             name="position_embedding",
-        )(token_embedding)
-        segment_embedding = keras.layers.Embedding(
+        )
+
+        # Segment embedding layer
+        self.segment_embedding = keras.layers.Embedding(
             input_dim=num_segments,
             output_dim=hidden_dim,
             embeddings_initializer=bert_kernel_initializer(),
             name="segment_embedding",
-        )(segment_id_input)
-
-        # Sum, normailze and apply dropout to embeddings.
-        x = keras.layers.Add()(
-            (token_embedding, position_embedding, segment_embedding)
         )
-        x = keras.layers.LayerNormalization(
-            name="embeddings_layer_norm",
-            axis=-1,
-            epsilon=1e-12,
-            dtype=tf.float32,
-        )(x)
-        x = keras.layers.Dropout(
-            dropout,
-            name="embeddings_dropout",
-        )(x)
 
-        # Apply successive transformer encoder blocks.
+        # LayerNorm and Dropout layers
+        self.embeddings_layer_norm = keras.layers.LayerNormalization(
+            epsilon=1e-12, name="embeddings_layer_norm"
+        )
+        self.embeddings_dropout = keras.layers.Dropout(
+            dropout, name="embeddings_dropout"
+        )
+
+        # Transformer layers
+        self.transformer_layers = []
         for i in range(num_layers):
-            x = TransformerEncoder(
+            layer = TransformerEncoder(
                 num_heads=num_heads,
                 intermediate_dim=intermediate_dim,
-                activation=lambda x: keras.activations.gelu(
-                    x, approximate=True
-                ),
+                activation="gelu",
                 dropout=dropout,
+                layer_norm_epsilon=1e-12,
                 kernel_initializer=bert_kernel_initializer(),
                 name=f"transformer_layer_{i}",
-            )(x, padding_mask=padding_mask)
+            )
+            self.transformer_layers.append(layer)
 
-        # Construct the two BERT outputs. The pooled output is a dense layer on
-        # top of the [CLS] token.
-        sequence_output = x
-        pooled_output = keras.layers.Dense(
-            hidden_dim,
-            kernel_initializer=bert_kernel_initializer(),
+        # Pooler layer (for [CLS] token output)
+        self.pooler_dense = keras.layers.Dense(
+            units=hidden_dim,
             activation="tanh",
-            name="pooled_dense",
-        )(x[:, cls_token_index, :])
-
-        # Instantiate using Functional API Model constructor
-        super().__init__(
-            inputs={
-                "token_ids": token_id_input,
-                "segment_ids": segment_id_input,
-                "padding_mask": padding_mask,
-            },
-            outputs={
-                "sequence_output": sequence_output,
-                "pooled_output": pooled_output,
-            },
-            **kwargs,
+            kernel_initializer=bert_kernel_initializer(),
+            name="pooler_dense",
         )
-        # All references to `self` below this line
-        self.vocabulary_size = vocabulary_size
-        self.hidden_dim = hidden_dim
-        self.intermediate_dim = intermediate_dim
-        self.num_layers = num_layers
-        self.num_heads = num_heads
-        self.max_sequence_length = max_sequence_length
-        self.num_segments = num_segments
-        self.dropout = dropout
-        self.token_embedding = token_embedding_layer
-        self.cls_token_index = cls_token_index
 
     def get_config(self):
         return {
