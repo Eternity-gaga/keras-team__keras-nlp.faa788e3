@@ -251,26 +251,27 @@ def check_output(
 
 
 def main(_):
-    assert (
-        FLAGS.preset in PRESET_MAP.keys()
-    ), f'Invalid preset {FLAGS.preset}. Must be one of {",".join(PRESET_MAP.keys())}'
-    num_params = PRESET_MAP[FLAGS.preset][0]
-    hf_model_name = PRESET_MAP[FLAGS.preset][1]
-
-    download_model(FLAGS.preset, num_params)
-
-    keras_nlp_model = convert_checkpoints(FLAGS.preset, num_params)
-
-    print("\n-> Load HF model.")
-    hf_model = transformers.AutoModel.from_pretrained(hf_model_name)
-    hf_model.eval()
-
+    """Convert GPT-2 weights from original OpenAI format to KerasNLP format"""
+    preset = FLAGS.preset
+    num_params, hf_model_name = PRESET_MAP[preset]
+    
+    # Download original weights
+    download_model(preset, num_params)
+    
+    # Convert weights to KerasNLP format
+    keras_nlp_model = convert_checkpoints(preset, num_params)
+    
+    # Define tokenizers
     keras_nlp_tokenizer, hf_tokenizer = define_tokenizer(
-        FLAGS.preset, num_params, hf_model_name
+        preset, num_params, hf_model_name
     )
-
+    
+    # Load HF model for comparison
+    hf_model = transformers.AutoModel.from_pretrained(hf_model_name)
+    
+    # Verify outputs match
     check_output(
-        FLAGS.preset,
+        preset,
         keras_nlp_model,
         keras_nlp_tokenizer,
         hf_model,
