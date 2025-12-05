@@ -366,8 +366,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         mask = tf.tensor_scatter_nd_update(
             mask, tf.expand_dims(non_empty_indices, axis=1), pair_found_mask
         )
-        if not tf.math.reduce_any(mask):
-            return [words, mask]
 
         masked_pair_rank = tf.ragged.boolean_mask(pair_rank, pair_found_mask)
         min_pair_rank_indices = tf.math.argmin(
