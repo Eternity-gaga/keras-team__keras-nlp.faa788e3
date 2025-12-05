@@ -181,15 +181,13 @@ class MLMMaskGenerator(keras.layers.Layer):
 
     def get_config(self):
         config = super().get_config()
-        config.update(
-            {
-                "vocabulary_size": self.vocabulary_size,
-                "mask_selection_rate": self.mask_selection_rate,
-                "mask_selection_length": self.mask_selection_length,
-                "unselectable_token_ids": self.unselectable_token_ids,
-                "mask_token_id": self.mask_token_id,
-                "mask_token_rate": self.mask_token_rate,
-                "random_token_rate": self.random_token_rate,
-            }
-        )
+        config.update({
+            "vocabulary_size": self.vocabulary_size,
+            "mask_selection_rate": self.mask_selection_rate,
+            "mask_token_id": self.mask_token_id,
+            "mask_selection_length": self.mask_selection_length,
+            "unselectable_token_ids": self.unselectable_token_ids,
+            "mask_token_rate": self.mask_token_rate,
+            "random_token_rate": self.random_token_rate,
+        })
         return config
