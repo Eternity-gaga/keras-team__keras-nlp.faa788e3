@@ -132,29 +132,22 @@ class RougeN(RougeBase):
     0.6666666865348816
     """
 
-    def __init__(
-        self,
-        order=2,
-        use_stemmer=False,
-        dtype=None,
-        name="rouge-n",
-        **kwargs,
-    ):
-        if order not in range(1, 10):
+    def __init__(self, order=2, use_stemmer=False, dtype=None, name='rouge-n',
+        **kwargs):
+        """TODO: Implement this function"""
+        if not isinstance(order, int) or not (1 <= order <= 9):
             raise ValueError(
-                "Invalid `order` value. Should lie in the range [1, 9]."
-                f"Received order={order}"
+                f"Invalid `order` value. Must be an integer in range [1, 9]. "
+                f"Received: order={order}"
             )
-
+        self.order = order
         super().__init__(
             variant=f"rouge{order}",
             use_stemmer=use_stemmer,
             dtype=dtype,
             name=name,
-            **kwargs,
+            **kwargs
         )
-
-        self.order = order
 
     def get_config(self):
         config = super().get_config()
