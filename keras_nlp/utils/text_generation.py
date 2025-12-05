@@ -83,12 +83,6 @@ def _mask_tokens_after_end_token(
     # Mask out tokens after `end_token_id` is encountered.
     # Find index of first end_token_id.
     end_indices = tf.math.argmax(prompt == end_token_id, -1)
-    # Use max_length if no `end_token_id` is found.
-    end_indices = tf.where(
-        end_indices == 0,
-        tf.cast(max_length, dtype=end_indices.dtype),
-        end_indices,
-    )
     # Build a mask including end_token and replace tokens after end_token
     # with `pad_token_id`.
     valid_indices = tf.sequence_mask(end_indices + 1, maxlen=max_length)
