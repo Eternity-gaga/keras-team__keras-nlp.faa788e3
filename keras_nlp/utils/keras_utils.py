@@ -69,12 +69,7 @@ def convert_inputs_to_list_of_tensor_segments(x):
     segments to tensors before calling the layer. This removes any ambiguity
     in the input for those cases.
     """
-    # Check the input type.
-    is_string = isinstance(x, (str, bytes))
     is_tensor = is_tensor_type(x)
-    is_string_list = (
-        isinstance(x, (list, tuple)) and x and isinstance(x[0], (str, bytes))
-    )
     is_tensor_list = isinstance(x, (list, tuple)) and x and is_tensor_type(x[0])
 
     if is_string or is_string_list:
