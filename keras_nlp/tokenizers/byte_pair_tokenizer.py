@@ -321,10 +321,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
                 return token
         return None
 
-    def token_to_id(self, token: str) -> int:
-        """Convert a string token to an integer id."""
-        return self.vocabulary[token]
-
     def get_config(self):
         config = super().get_config()
         config.update(
