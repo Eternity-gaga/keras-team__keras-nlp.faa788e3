@@ -333,36 +333,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         self.end_value = end_value
         self.pad_value = pad_value
 
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "sequence_length": self.sequence_length,
-                "start_value": self.start_value,
-                "end_value": self.end_value,
-                "pad_value": self.pad_value,
-                "truncate": self.truncate,
-            }
-        )
-        return config
-
-    def _trim_inputs(self, inputs):
-        """Trim inputs to desired length."""
-        # Special tokens include the start token at the beginning of the
-        # sequence, two `end_value` at the end of every segment save the last,
-        # and the `end_value` at the end of the sequence.
-        num_special_tokens = 2 * len(inputs)
-        if self.truncate == "round_robin":
-            return tf_text.RoundRobinTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
-        elif self.truncate == "waterfall":
-            return tf_text.WaterfallTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
-        else:
-            raise ValueError("Unsupported truncate: %s" % self.truncate)
-
     def _combine_inputs(self, segments):
         """Combine inputs with start and end values added."""
         dtype = segments[0].dtype
@@ -382,6 +352,36 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
 
         token_ids = tf.concat(segments_to_combine, 1)
         return token_ids
+
+    def _trim_inputs(self, inputs):
+        """Trim inputs to desired length."""
+        # Special tokens include the start token at the beginning of the
+        # sequence, two `end_value` at the end of every segment save the last,
+        # and the `end_value` at the end of the sequence.
+        num_special_tokens = 2 * len(inputs)
+        if self.truncate == "round_robin":
+            return tf_text.RoundRobinTrimmer(
+                self.sequence_length - num_special_tokens
+            ).trim(inputs)
+        elif self.truncate == "waterfall":
+            return tf_text.WaterfallTrimmer(
+                self.sequence_length - num_special_tokens
+            ).trim(inputs)
+        else:
+            raise ValueError("Unsupported truncate: %s" % self.truncate)
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "sequence_length": self.sequence_length,
+                "start_value": self.start_value,
+                "end_value": self.end_value,
+                "pad_value": self.pad_value,
+                "truncate": self.truncate,
+            }
+        )
+        return config
 
     def call(self, inputs):
         def to_ragged(x):
