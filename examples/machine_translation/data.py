@@ -121,6 +121,7 @@ def prepare_datasets(text_pairs, batch_size, eng_tokenizer, spa_tokenizer):
 
 def get_dataset_and_tokenizer(sequence_length, vocab_size, batch_size):
     """Main method to get the formatted machine translation dataset."""
+    """TODO: Implement this function"""
     filepath = download_data()
     text_pairs = read_data(filepath)
     train_pairs, val_pairs, test_pairs = split_train_val_test(text_pairs)
@@ -128,21 +129,12 @@ def get_dataset_and_tokenizer(sequence_length, vocab_size, batch_size):
         train_pairs, sequence_length, vocab_size
     )
     train_ds = prepare_datasets(
-        train_pairs,
-        batch_size,
-        eng_tokenizer,
-        spa_tokenizer,
+        train_pairs, batch_size, eng_tokenizer, spa_tokenizer
     )
     val_ds = prepare_datasets(
-        val_pairs,
-        batch_size,
-        eng_tokenizer,
-        spa_tokenizer,
+        val_pairs, batch_size, eng_tokenizer, spa_tokenizer
     )
     test_ds = prepare_datasets(
-        test_pairs,
-        batch_size,
-        eng_tokenizer,
-        spa_tokenizer,
+        test_pairs, batch_size, eng_tokenizer, spa_tokenizer
     )
     return (train_ds, val_ds, test_ds), (eng_tokenizer, spa_tokenizer)
