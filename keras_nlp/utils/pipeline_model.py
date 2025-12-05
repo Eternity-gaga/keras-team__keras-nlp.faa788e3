@@ -94,10 +94,6 @@ def _train_validation_split(arrays, validation_split):
         return arrays, arrays
 
     first_non_none = None
-    for t in flat_arrays:
-        if t is not None:
-            first_non_none = t
-            break
 
     # Assumes all arrays have the same batch shape or are `None`.
     batch_dim = int(first_non_none.shape[0])
