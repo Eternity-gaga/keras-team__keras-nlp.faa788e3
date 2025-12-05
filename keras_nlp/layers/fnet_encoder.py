@@ -128,12 +128,18 @@ class FNetEncoder(keras.layers.Layer):
         """
 
         def fourier_transform(input):
-            # Apply FFT on the input and take the real part.
-            # Before we apply fourier transform, let's convert the dtype of the
-            # input tensor to complex64.
-            input = tf.cast(input, tf.complex64)
-            mixing_output = tf.math.real(tf.signal.fft2d(input))
-            return mixing_output
+            """Apply 2D Fourier Transform to input along sequence and feature dimensions.
+    
+            Args:
+                input: A tensor of shape [batch_size, sequence_length, feature_dim]
+    
+            Returns:
+                A tensor of same shape as input after applying 2D FFT and taking real part.
+            """
+            # Compute 2D FFT on the last two dimensions (sequence and feature)
+            fft_output = tf.signal.fft2d(tf.cast(input, dtype=tf.complex64))
+            # Take only the real part
+            return tf.math.real(fft_output)
 
         def add_and_norm(input1, input2, norm_layer):
             return norm_layer(input1 + input2)

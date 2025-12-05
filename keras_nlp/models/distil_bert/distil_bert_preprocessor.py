@@ -132,13 +132,11 @@ class DistilBertPreprocessor(keras.layers.Layer):
 
     @classmethod
     def from_config(cls, config):
-        if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
         return cls(**config)
 
     def call(self, inputs):
         if not isinstance(inputs, (list, tuple)):
-            inputs = [inputs]
+            pass
 
         inputs = [self.tokenizer(x) for x in inputs]
         token_ids, _ = self.packer(inputs)

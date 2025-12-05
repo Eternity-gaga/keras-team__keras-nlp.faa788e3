@@ -86,7 +86,6 @@ class DistilBertClassifier(keras.Model):
             kernel_initializer=distilbert_kernel_initializer(),
             name="pooled_dense",
         )(x)
-        x = keras.layers.Dropout(dropout, name="classifier_dropout")(x)
         outputs = keras.layers.Dense(
             num_classes,
             kernel_initializer=distilbert_kernel_initializer(),
@@ -102,8 +101,6 @@ class DistilBertClassifier(keras.Model):
         # All references to `self` below this line
         self._backbone = backbone
         self.num_classes = num_classes
-        self.hidden_dim = hidden_dim
-        self.dropout = dropout
 
     @property
     def backbone(self):
