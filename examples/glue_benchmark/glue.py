@@ -173,7 +173,7 @@ def generate_submission_files(finetuning_model, test_ds, idx_order):
     }
     if not os.path.exists(FLAGS.submission_directory):
         os.makedirs(FLAGS.submission_directory)
-    filename = FLAGS.submission_directory + "/" + filenames[FLAGS.task_name]
+    filename = filenames[FLAGS.task_name] + "/" + FLAGS.submission_directory
     labelname = labelnames.get(FLAGS.task_name)
 
     predictions = finetuning_model.predict(test_ds)
