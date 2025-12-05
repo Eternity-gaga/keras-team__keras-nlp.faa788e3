@@ -187,17 +187,9 @@ class Bleu(keras.metrics.Metric):
                 ngram_counts[ngram] += 1
         return ngram_counts
 
-    def _corpus_bleu(
-        self,
-        reference_corpus,
-        translation_corpus,
-        matches_by_order,
-        possible_matches_by_order,
-        translation_length,
-        reference_length,
-        max_order=4,
-        smooth=False,
-    ):
+    def _corpus_bleu(self, reference_corpus, translation_corpus,
+        matches_by_order, possible_matches_by_order, translation_length,
+        reference_length, max_order=4, smooth=False):
         """Corpus BLEU implementation using Python ops.
 
         Computes BLEU score of translated segments against one or more
@@ -223,58 +215,69 @@ class Bleu(keras.metrics.Metric):
             smooth: boolean. Whether or not to apply Lin et al. 2004
                 smoothing.
         """
-        for (references, translation) in zip(
-            reference_corpus, translation_corpus
-        ):
-            reference_length += min(len(r) for r in references)
+        # Initialize variables
+        matches_by_order = list(matches_by_order)
+        possible_matches_by_order = list(possible_matches_by_order)
+    
+        # Iterate through each translation and its references
+        for (references, translation) in zip(reference_corpus, translation_corpus):
+            # Update translation and reference lengths
             translation_length += len(translation)
-
-            merged_ref_ngram_counts = collections.Counter()
-            for reference in references:
-                merged_ref_ngram_counts |= self._get_ngrams(
-                    reference, max_order
-                )
+        
+            # Get the length of the closest reference
+            ref_lens = [len(ref) for ref in references]
+            reference_length += min(ref_lens, key=lambda x: abs(x - len(translation)))
+        
+            # Calculate n-gram matches for each order
             translation_ngram_counts = self._get_ngrams(translation, max_order)
-            overlap = translation_ngram_counts & merged_ref_ngram_counts
-            for ngram in overlap:
-                matches_by_order[len(ngram) - 1] += overlap[ngram]
+        
             for order in range(1, max_order + 1):
+                # Get possible matches for this order
                 possible_matches = len(translation) - order + 1
                 if possible_matches > 0:
                     possible_matches_by_order[order - 1] += possible_matches
-
-        precisions = [0] * max_order
-        for i in range(0, max_order):
+            
+                # Get maximum reference matches for this order
+                max_ref_matches = 0
+                for ref in references:
+                    ref_ngram_counts = self._get_ngrams(ref, order)
+                    overlap = translation_ngram_counts & ref_ngram_counts
+                    ref_matches = sum(overlap.values())
+                    if ref_matches > max_ref_matches:
+                        max_ref_matches = ref_matches
+            
+                matches_by_order[order - 1] += max_ref_matches
+    
+        # Calculate precisions for each order
+        precisions = [0.0] * max_order
+        for i in range(max_order):
             if smooth:
-                precisions[i] = (matches_by_order[i] + 1.0) / (
-                    possible_matches_by_order[i] + 1.0
-                )
+                matches_by_order[i] += 1
+                possible_matches_by_order[i] += 1
+        
+            if possible_matches_by_order[i] > 0:
+                precisions[i] = matches_by_order[i] / possible_matches_by_order[i]
             else:
-                if possible_matches_by_order[i] > 0:
-                    precisions[i] = (
-                        float(matches_by_order[i])
-                        / possible_matches_by_order[i]
-                    )
-                else:
-                    precisions[i] = 0.0
-
+                precisions[i] = 0.0
+    
+        # Calculate geometric mean of precisions
         if min(precisions) > 0:
-            p_log_sum = sum((1.0 / max_order) * math.log(p) for p in precisions)
+            p_log_sum = sum(math.log(p) for p in precisions) / max_order
             geo_mean = math.exp(p_log_sum)
         else:
-            geo_mean = 0
-
-        ratio = float(translation_length) / reference_length
-
-        if ratio > 1.0:
+            geo_mean = 0.0
+    
+        # Calculate brevity penalty
+        if translation_length > reference_length:
             bp = 1.0
         else:
-            bp = math.exp(1 - 1.0 / ratio)
-
-        bleu = geo_mean * bp
-
+            bp = math.exp(1 - reference_length / translation_length)
+    
+        # Calculate final BLEU score
+        bleu_score = bp * geo_mean
+    
         return (
-            bleu,
+            bleu_score,
             matches_by_order,
             possible_matches_by_order,
             translation_length,
