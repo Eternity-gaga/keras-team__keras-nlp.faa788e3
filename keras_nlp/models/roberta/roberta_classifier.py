@@ -166,7 +166,6 @@ class RobertaClassifier(keras.Model):
         """
         # Check if preset is backbone-only model
         if preset in RobertaBackbone.presets:
-            backbone = RobertaBackbone.from_preset(preset, load_weights)
             return cls(backbone, **kwargs)
 
         # Otherwise must be one of class presets
