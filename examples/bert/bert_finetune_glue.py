@@ -68,16 +68,6 @@ flags.DEFINE_bool(
 def load_data(task_name):
     if task_name in ("cola", "sst2"):
         feature_names = ("sentence",)
-    elif task_name in ("mrpc", "stsb", "rte", "wnli"):
-        feature_names = ("sentence1", "sentence2")
-    elif task_name in ("mnli", "mnli_matched", "mnli_mismatched"):
-        feature_names = ("premise", "hypothesis")
-    elif task_name in "qnli":
-        feature_names = ("question", "sentence")
-    elif task_name in "qqp":
-        feature_names = ("question1", "question2")
-    else:
-        raise ValueError(f"Unknown task_name {task_name}.")
 
     test_suffix = ""
     if task_name in ("mnli", "mnli_matched"):
