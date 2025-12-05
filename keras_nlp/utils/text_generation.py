@@ -60,7 +60,7 @@ def _pad_prompt(prompt, max_length):
     """
     if isinstance(prompt, tf.Tensor):
         shape = tf.shape(prompt)
-        extra_space = tf.math.maximum(0, max_length - shape[1])
+        extra_space = tf.math.maximum(0, shape[1] - max_length)
         pad_shape = [shape[0], extra_space]
 
         mask = tf.ones(shape, tf.bool)
