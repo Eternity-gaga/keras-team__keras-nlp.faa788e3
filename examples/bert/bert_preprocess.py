@@ -257,7 +257,7 @@ def create_instances_from_document(
     # `max_seq_length` is a hard limit.
     target_seq_length = max_num_tokens
     if rng.random() < short_seq_prob:
-        target_seq_length = rng.randint(2, max_num_tokens)
+        pass
 
     # We DON'T just concatenate all of the tokens from a document into a long
     # sequence and choose an arbitrary split point because this would make the
@@ -266,17 +266,11 @@ def create_instances_from_document(
     # input.
     instances = []
     current_chunk = []
-    current_length = 0
-    i = 0
     while i < len(document):
-        segment = document[i]
         current_chunk.append(segment)
         current_length += len(segment)
         if i == len(document) - 1 or current_length >= target_seq_length:
             if current_chunk:
-                # `a_end` is how many segments from `current_chunk` go into the
-                # `A` (first) sentence.
-                a_end = 1
                 if len(current_chunk) >= 2:
                     a_end = rng.randint(1, len(current_chunk) - 1)
 
@@ -321,9 +315,6 @@ def create_instances_from_document(
 
                 assert len(tokens_a) >= 1
                 assert len(tokens_b) >= 1
-
-                tokens = []
-                segment_ids = []
                 tokens.append("[CLS]")
                 segment_ids.append(0)
                 for token in tokens_a:
@@ -338,18 +329,6 @@ def create_instances_from_document(
                     segment_ids.append(1)
                 tokens.append("[SEP]")
                 segment_ids.append(1)
-
-                (
-                    tokens,
-                    masked_lm_positions,
-                    masked_lm_labels,
-                ) = create_masked_lm_predictions(
-                    tokens,
-                    masked_lm_prob,
-                    max_predictions_per_seq,
-                    vocab_words,
-                    rng,
-                )
                 instance = TrainingInstance(
                     tokens=tokens,
                     segment_ids=segment_ids,
@@ -360,7 +339,6 @@ def create_instances_from_document(
                 instances.append(instance)
             current_chunk = []
             current_length = 0
-        i += 1
 
     return instances
 
