@@ -234,7 +234,6 @@ class ByteTokenizer(tokenizer.Tokenizer):
         if self.sequence_length:
             output_shape = tokens.shape.as_list()
             output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
 
         if scalar_input:
             tokens = tf.squeeze(tokens, 0)
