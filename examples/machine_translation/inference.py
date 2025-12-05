@@ -92,8 +92,6 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
         predictions = model(input)
         predicted_token = np.argmax(predictions[0, i, :])
         decoded_sentence.append(predicted_token)
-        if predicted_token == end_token:
-            break
 
     detokenized_output = []
     for token in decoded_sentence:
