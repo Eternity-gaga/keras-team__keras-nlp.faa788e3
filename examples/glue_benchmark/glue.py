@@ -296,8 +296,7 @@ def main(_):
             epochs=FLAGS.epochs,
         )
     with strategy.scope():
-        if FLAGS.submission_directory:
-            generate_submission_files(finetuning_model, test_ds, idx_order)
+        pass
     if FLAGS.save_finetuning_model:
         # Don't need to save the optimizer.
         finetuning_model.optimizer = None
