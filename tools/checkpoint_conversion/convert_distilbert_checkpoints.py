@@ -85,168 +85,88 @@ def define_preprocessor(preset, hf_model_name):
 
 
 def convert_checkpoints(preset, keras_nlp_model, hf_model):
-    print("\n-> Convert original weights to KerasNLP format.")
-
-    extract_dir = EXTRACT_DIR.format(preset)
-    config_path = os.path.join(extract_dir, "config.json")
-
-    # Build config.
-    cfg = {}
-    with open(config_path, "r") as pt_cfg_handler:
-        pt_cfg = json.load(pt_cfg_handler)
-    cfg["vocabulary_size"] = pt_cfg["vocab_size"]
-    cfg["num_layers"] = pt_cfg["n_layers"]
-    cfg["num_heads"] = pt_cfg["n_heads"]
-    cfg["hidden_dim"] = pt_cfg["dim"]
-    cfg["intermediate_dim"] = pt_cfg["hidden_dim"]
-    cfg["dropout"] = pt_cfg["dropout"]
-    cfg["max_sequence_length"] = pt_cfg["max_position_embeddings"]
-
-    print("Config:", cfg)
-
-    hf_wts = hf_model.state_dict()
-    print("Original weights:")
-    print(
-        str(hf_wts.keys())
-        .replace(", ", "\n")
-        .replace("odict_keys([", "")
-        .replace("]", "")
-        .replace(")", "")
+    """Convert HuggingFace model weights to KerasNLP model weights."""
+    hf_state_dict = hf_model.state_dict()
+    
+    # Embeddings
+    keras_nlp_model.get_layer("token_embedding").embeddings.assign(
+        hf_state_dict["embeddings.word_embeddings.weight"].numpy()
     )
-
-    keras_nlp_model.get_layer(
-        "token_and_position_embedding"
-    ).token_embedding.embeddings.assign(
-        hf_wts["embeddings.word_embeddings.weight"]
+    keras_nlp_model.get_layer("position_embedding").embeddings.assign(
+        hf_state_dict["embeddings.position_embeddings.weight"].numpy()
     )
-    keras_nlp_model.get_layer(
-        "token_and_position_embedding"
-    ).position_embedding.position_embeddings.assign(
-        hf_wts["embeddings.position_embeddings.weight"]
+    
+    # Transformer layers
+    num_layers = keras_nlp_model.num_layers
+    for i in range(num_layers):
+        # Attention layer
+        prefix = f"transformer_layer_{i}"
+        hf_prefix = f"transformer.layer.{i}"
+        
+        # Query, Key, Value weights and biases
+        keras_nlp_model.get_layer(f"{prefix}/attention/query/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.attention.q_lin.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/query/bias").assign(
+            hf_state_dict[f"{hf_prefix}.attention.q_lin.bias"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/key/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.attention.k_lin.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/key/bias").assign(
+            hf_state_dict[f"{hf_prefix}.attention.k_lin.bias"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/value/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.attention.v_lin.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/value/bias").assign(
+            hf_state_dict[f"{hf_prefix}.attention.v_lin.bias"].numpy()
+        )
+        
+        # Attention output
+        keras_nlp_model.get_layer(f"{prefix}/attention/attention_output/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.attention.out_lin.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention/attention_output/bias").assign(
+            hf_state_dict[f"{hf_prefix}.attention.out_lin.bias"].numpy()
+        )
+        
+        # Feedforward
+        keras_nlp_model.get_layer(f"{prefix}/feedforward/intermediate/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.ffn.lin1.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/feedforward/intermediate/bias").assign(
+            hf_state_dict[f"{hf_prefix}.ffn.lin1.bias"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/feedforward/output/kernel").assign(
+            hf_state_dict[f"{hf_prefix}.ffn.lin2.weight"].T.numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/feedforward/output/bias").assign(
+            hf_state_dict[f"{hf_prefix}.ffn.lin2.bias"].numpy()
+        )
+        
+        # Layer norms
+        keras_nlp_model.get_layer(f"{prefix}/attention_layer_norm/gamma").assign(
+            hf_state_dict[f"{hf_prefix}.sa_layer_norm.weight"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/attention_layer_norm/beta").assign(
+            hf_state_dict[f"{hf_prefix}.sa_layer_norm.bias"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/output_layer_norm/gamma").assign(
+            hf_state_dict[f"{hf_prefix}.output_layer_norm.weight"].numpy()
+        )
+        keras_nlp_model.get_layer(f"{prefix}/output_layer_norm/beta").assign(
+            hf_state_dict[f"{hf_prefix}.output_layer_norm.bias"].numpy()
+        )
+    
+    # Final layer norm
+    keras_nlp_model.get_layer("preprocessor_layer_norm/gamma").assign(
+        hf_state_dict["transformer.layer_norm.weight"].numpy()
     )
-
-    keras_nlp_model.get_layer("embeddings_layer_norm").gamma.assign(
-        hf_wts["embeddings.LayerNorm.weight"]
+    keras_nlp_model.get_layer("preprocessor_layer_norm/beta").assign(
+        hf_state_dict["transformer.layer_norm.bias"].numpy()
     )
-    keras_nlp_model.get_layer("embeddings_layer_norm").beta.assign(
-        hf_wts["embeddings.LayerNorm.bias"]
-    )
-
-    for i in range(keras_nlp_model.num_layers):
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._query_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.attention.q_lin.weight"]
-            .transpose(1, 0)
-            .reshape((cfg["hidden_dim"], cfg["num_heads"], -1))
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._query_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.attention.q_lin.bias"]
-            .reshape((cfg["num_heads"], -1))
-            .numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._key_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.attention.k_lin.weight"]
-            .transpose(1, 0)
-            .reshape((cfg["hidden_dim"], cfg["num_heads"], -1))
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._key_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.attention.k_lin.bias"]
-            .reshape((cfg["num_heads"], -1))
-            .numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._value_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.attention.v_lin.weight"]
-            .transpose(1, 0)
-            .reshape((cfg["hidden_dim"], cfg["num_heads"], -1))
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._value_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.attention.v_lin.bias"]
-            .reshape((cfg["num_heads"], -1))
-            .numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._output_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.attention.out_lin.weight"]
-            .transpose(1, 0)
-            .reshape((cfg["num_heads"], -1, cfg["hidden_dim"]))
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layer._output_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.attention.out_lin.bias"].numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layernorm.gamma.assign(
-            hf_wts[f"transformer.layer.{i}.sa_layer_norm.weight"].numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._self_attention_layernorm.beta.assign(
-            hf_wts[f"transformer.layer.{i}.sa_layer_norm.bias"].numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_intermediate_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.ffn.lin1.weight"]
-            .transpose(1, 0)
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_intermediate_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.ffn.lin1.bias"].numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_output_dense.kernel.assign(
-            hf_wts[f"transformer.layer.{i}.ffn.lin2.weight"]
-            .transpose(1, 0)
-            .numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_output_dense.bias.assign(
-            hf_wts[f"transformer.layer.{i}.ffn.lin2.bias"].numpy()
-        )
-
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_layernorm.gamma.assign(
-            hf_wts[f"transformer.layer.{i}.output_layer_norm.weight"].numpy()
-        )
-        keras_nlp_model.get_layer(
-            f"transformer_layer_{i}"
-        )._feedforward_layernorm.beta.assign(
-            hf_wts[f"transformer.layer.{i}.output_layer_norm.bias"].numpy()
-        )
-
-    # Save the model.
-    print(f"\n-> Save KerasNLP model weights to `{preset}.h5`.")
-    keras_nlp_model.save_weights(f"{preset}.h5")
-
+    
     return keras_nlp_model
 
 
