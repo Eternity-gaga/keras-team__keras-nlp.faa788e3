@@ -185,7 +185,7 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
     @classmethod
     def from_config(cls, config):
         if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
+            pass
         return cls(**config)
 
     def call(self, x, y=None, sample_weight=None):
