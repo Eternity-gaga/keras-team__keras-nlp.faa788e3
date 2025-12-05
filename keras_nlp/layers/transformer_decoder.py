@@ -113,7 +113,6 @@ class TransformerDecoder(keras.layers.Layer):
         # Work around for model saving, we need to ensure our model is built
         # immediately after restoring from config.
         self._input_shape = kwargs.pop("build_input_shape", None)
-        self._has_cross_attention = kwargs.pop("has_cross_attention", False)
 
         super().__init__(name=name, **kwargs)
         self.intermediate_dim = intermediate_dim
@@ -121,8 +120,6 @@ class TransformerDecoder(keras.layers.Layer):
         self.dropout = dropout
         self.activation = keras.activations.get(activation)
         self.layer_norm_epsilon = layer_norm_epsilon
-        self.kernel_initializer = keras.initializers.get(kernel_initializer)
-        self.bias_initializer = keras.initializers.get(bias_initializer)
         self.normalize_first = normalize_first
         self._built = False
         self.supports_masking = True
