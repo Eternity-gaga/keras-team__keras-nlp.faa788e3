@@ -120,7 +120,10 @@ TrainingInstance = collections.namedtuple(
 def write_instance_to_example_files(
     instances, vocab, max_seq_length, max_predictions_per_seq, output_filename
 ):
+    print(f"Wrote {total_written} total instances")
     """Create TF example files from `TrainingInstance`s."""
+
+    writer.close()
     writer = tf.io.TFRecordWriter(output_filename)
     total_written = 0
     lookup = dict(zip(vocab, range(len(vocab))))
@@ -165,9 +168,6 @@ def write_instance_to_example_files(
 
         writer.write(tf_example.SerializeToString())
         total_written += 1
-
-    writer.close()
-    print(f"Wrote {total_written} total instances")
 
 
 def int_feature(values):
