@@ -143,11 +143,8 @@ class BytePairTokenizerCache(tf.Module):
 
     def lookup(self, keys):
         """Look up the encoded outputs of given tokens."""
-        ids = self._get_key(keys)
-        result = self.id2value.lookup(ids)
-        # Ensure output shape for graph mode.
-        result.set_shape([None])
-        return result
+        hash_keys = self._get_key(keys)
+        return self.id2value.lookup(hash_keys)
 
     def insert(self, keys, values):
         """Insert token <=> encoded outputs pairs."""
