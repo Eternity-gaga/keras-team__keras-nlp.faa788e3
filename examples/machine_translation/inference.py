@@ -62,43 +62,49 @@ EXAMPLES = [
 
 
 def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
-    encoder_tokenizer = model.encoder_tokenizer
-    decoder_tokenizer = model.decoder_tokenizer
-    tokenized_input = encoder_tokenizer([input_sentence])
-
-    start_token = decoder_tokenizer("[start]")[0].numpy()
-    end_token = decoder_tokenizer("[end]")[0].numpy()
-
-    decoded_sentence = [start_token]
-    for i in range(max_sequence_length):
-        decoder_inputs = tf.convert_to_tensor(
-            [decoded_sentence],
-            dtype=tf.int64,
-        )
-        decoder_inputs = tf.concat(
-            [
-                decoder_inputs,
-                tf.zeros(
-                    [1, max_sequence_length - i - 1],
-                    dtype=tf.int64,
-                ),
-            ],
-            axis=1,
-        )
-        input = {
-            "encoder_inputs": tokenized_input,
-            "decoder_inputs": decoder_inputs,
-        }
-        predictions = model(input)
-        predicted_token = np.argmax(predictions[0, i, :])
-        decoded_sentence.append(predicted_token)
-        if predicted_token == end_token:
+    """Decode an input sequence into a target sequence using the provided model.
+    
+    Args:
+        input_sentence: Input sentence string to translate.
+        model: The trained translation model.
+        max_sequence_length: Maximum length of the output sequence.
+        lookup_table: Dictionary mapping token indices to tokens.
+    
+    Returns:
+        The translated sentence as a string.
+    """
+    # Tokenize the input sentence
+    encoder_input = model.encoder_tokenizer([input_sentence])
+    
+    # Initialize decoder input with start token
+    start_token_index = model.decoder_tokenizer.word_index["[start]"]
+    decoder_input = tf.convert_to_tensor([[start_token_index]])
+    
+    # Initialize output sequence
+    output_sequence = []
+    
+    for _ in range(max_sequence_length):
+        # Get predictions
+        predictions = model([encoder_input, decoder_input], training=False)
+        
+        # Get the predicted token (greedy decoding)
+        predicted_token_index = tf.argmax(predictions[0, -1, :]).numpy()
+        output_sequence.append(predicted_token_index)
+        
+        # Stop if we predict the end token
+        if predicted_token_index == model.decoder_tokenizer.word_index["[end]"]:
             break
-
-    detokenized_output = []
-    for token in decoded_sentence:
-        detokenized_output.append(lookup_table[token])
-    return " ".join(detokenized_output)
+            
+        # Update decoder input with the predicted token
+        decoder_input = tf.concat(
+            [decoder_input, [[predicted_token_index]]], axis=-1
+        )
+    
+    # Convert token indices to text
+    translated_tokens = [lookup_table[int(i)] for i in output_sequence]
+    translated_sentence = " ".join(translated_tokens)
+    
+    return translated_sentence
 
 
 def main(_):
