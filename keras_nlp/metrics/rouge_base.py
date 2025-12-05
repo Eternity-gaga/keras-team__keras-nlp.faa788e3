@@ -170,9 +170,6 @@ class RougeBase(keras.metrics.Metric):
         def calculate_rouge_score(reference, hypothesis):
             reference = tensor_to_string_list(reference)
             hypothesis = tensor_to_string_list(hypothesis)
-            score = self._rouge_scorer.score(reference, hypothesis)[
-                self.variant
-            ]
             return tf.cast(
                 tf.constant([score.precision, score.recall, score.fmeasure]),
                 dtype=self.dtype,
