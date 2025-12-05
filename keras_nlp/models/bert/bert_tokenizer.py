@@ -81,33 +81,9 @@ class BertTokenizer(WordPieceTokenizer):
     'The quick brown fox .'
     """
 
-    def __init__(
-        self,
-        vocabulary,
-        lowercase=False,
-        **kwargs,
-    ):
-        super().__init__(
-            vocabulary=vocabulary,
-            lowercase=lowercase,
-            **kwargs,
-        )
-
-        # Check for necessary special tokens.
-        cls_token = "[CLS]"
-        sep_token = "[SEP]"
-        pad_token = "[PAD]"
-        for token in [cls_token, pad_token, sep_token]:
-            if token not in self.get_vocabulary():
-                raise ValueError(
-                    f"Cannot find token `'{token}'` in the provided "
-                    f"`vocabulary`. Please provide `'{token}'` in your "
-                    "`vocabulary` or use a pretrained `vocabulary` name."
-                )
-
-        self.cls_token_id = self.token_to_id(cls_token)
-        self.sep_token_id = self.token_to_id(sep_token)
-        self.pad_token_id = self.token_to_id(pad_token)
+    def __init__(self, vocabulary, lowercase=False, **kwargs):
+        """TODO: Implement this function"""
+        super().__init__(vocabulary=vocabulary, lowercase=lowercase, **kwargs)
 
     @classproperty
     def presets(cls):
