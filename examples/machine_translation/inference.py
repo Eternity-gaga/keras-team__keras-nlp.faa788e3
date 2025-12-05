@@ -120,15 +120,6 @@ def main(_):
 
     else:
         translated = []
-        for example in EXAMPLES:
-            translated.append(
-                decode_sequence(
-                    example[0],
-                    loaded_model,
-                    FLAGS.sequence_length,
-                    index_lookup_table,
-                )
-            )
 
         for i in range(len(EXAMPLES)):
             print("ENGLISH SENTENCE: ", EXAMPLES[i][0])
