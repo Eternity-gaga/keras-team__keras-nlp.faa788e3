@@ -103,7 +103,7 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
 
     def vocabulary_size(self):
         """Get the size of the tokenizer vocabulary."""
-        return super().vocabulary_size() + 1
+        return len(self._vocabulary_prefix) + super().vocabulary_size() - 3
 
     def get_vocabulary(self):
         """Get the size of the tokenizer vocabulary."""

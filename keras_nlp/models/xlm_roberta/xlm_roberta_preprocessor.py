@@ -167,6 +167,7 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
         )
 
     @property
+    @property
     def tokenizer(self):
         """The `keras_nlp.models.XLMRobertaTokenizer` used to tokenize strings."""
         return self._tokenizer
