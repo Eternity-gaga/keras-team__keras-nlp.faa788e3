@@ -57,51 +57,28 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
     ```
     """
 
-    def __init__(
-        self,
-        vocabulary_size,
-        sequence_length,
-        embedding_dim,
-        embeddings_initializer="glorot_uniform",
-        mask_zero=False,
-        **kwargs
-    ):
+    def __init__(self, vocabulary_size, sequence_length, embedding_dim,
+        embeddings_initializer='glorot_uniform', mask_zero=False, **kwargs):
+        """TODO: Implement this function"""
         super().__init__(**kwargs)
-        if vocabulary_size is None:
-            raise ValueError(
-                "`vocabulary_size` must be an Integer, received `None`."
-            )
-        if sequence_length is None:
-            raise ValueError(
-                "`sequence_length` must be an Integer, received `None`."
-            )
-        if embedding_dim is None:
-            raise ValueError(
-                "`embedding_dim` must be an Integer, received `None`."
-            )
-        self.vocabulary_size = int(vocabulary_size)
-        self.sequence_length = int(sequence_length)
-        self.embedding_dim = int(embedding_dim)
-        self.embeddings_initializer = keras.initializers.get(
-            embeddings_initializer
-        )
+        self.vocabulary_size = vocabulary_size
+        self.sequence_length = sequence_length
+        self.embedding_dim = embedding_dim
+        self.embeddings_initializer = clone_initializer(embeddings_initializer)
+    
         self.token_embedding = keras.layers.Embedding(
-            vocabulary_size,
-            embedding_dim,
-            embeddings_initializer=clone_initializer(
-                self.embeddings_initializer
-            ),
+            input_dim=vocabulary_size,
+            output_dim=embedding_dim,
+            embeddings_initializer=self.embeddings_initializer,
             mask_zero=mask_zero,
-            name="token_embedding"
-            + str(keras.backend.get_uid("token_embedding")),
+            name="token_embedding",
         )
-        self.position_embedding = keras_nlp.layers.PositionEmbedding(
-            sequence_length=sequence_length,
-            initializer=clone_initializer(self.embeddings_initializer),
-            name="position_embedding"
-            + str(keras.backend.get_uid("position_embedding")),
+        self.position_embedding = keras.layers.Embedding(
+            input_dim=sequence_length,
+            output_dim=embedding_dim,
+            embeddings_initializer=self.embeddings_initializer,
+            name="position_embedding",
         )
-        self.supports_masking = self.token_embedding.supports_masking
 
     def get_config(self):
         config = super().get_config()
