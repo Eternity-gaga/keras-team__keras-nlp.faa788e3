@@ -196,13 +196,6 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
             )
         metadata = cls.presets[preset]
 
-        spm_proto = keras.utils.get_file(
-            "vocab.spm",
-            metadata["spm_proto_url"],
-            cache_subdir=os.path.join("models", preset),
-            file_hash=metadata["spm_proto_hash"],
-        )
-
         config = metadata["preprocessor_config"]
         config.update(
             {
