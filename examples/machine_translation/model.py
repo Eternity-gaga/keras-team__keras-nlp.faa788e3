@@ -87,18 +87,6 @@ class TranslationModel(keras.Model):
         self.encoder_tokenizer = encoder_tokenizer
         self.decoder_tokenizer = decoder_tokenizer
 
-        self.encoder_embedding = PositionalEmbedding(
-            sequence_length=sequence_length,
-            vocab_size=encoder_vocab_size,
-            embed_dim=embed_dim,
-        )
-
-        self.decoder_embedding = PositionalEmbedding(
-            sequence_length=sequence_length,
-            vocab_size=decoder_vocab_size,
-            embed_dim=embed_dim,
-        )
-
         self.dense = keras.layers.Dense(
             decoder_vocab_size,
             activation="softmax",
