@@ -213,17 +213,6 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
     ) -> None:
         assert_tf_text_installed(self.__class__.__name__)
 
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer:
-                raise ValueError(
-                    "Output dtype must be an integer type. "
-                    f"Received: dtype={dtype}"
-                )
-
         # Check normalization_form.
         if normalization_form not in [None, "NFC", "NFKC", "NFD", "NFKD"]:
             raise ValueError(
@@ -238,14 +227,6 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
                 '`errors` must be one of "strict", "replace", "ignore" '
                 f"Received: errors={errors}"
             )
-
-        # Check normalization_form matches input_encoding.
-        if normalization_form:
-            if input_encoding != "UTF-8":
-                raise ValueError(
-                    """Normalization Forms are Only Supported for Input Encoding
-                     UTF-8"""
-                )
 
         super().__init__(**kwargs)
 
