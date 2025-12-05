@@ -140,30 +140,40 @@ class MLMHead(keras.layers.Layer):
             self.vocabulary_size = shape[0]
 
     def build(self, input_shapes):
-        feature_size = input_shapes[-1]
-
+        """TODO: Implement this function"""
+        encoding_dim = input_shapes[-1]
+    
+        # Create dense layer for intermediate transformation
         self._dense = keras.layers.Dense(
-            feature_size,
+            encoding_dim,
             activation=self.intermediate_activation,
             kernel_initializer=self.kernel_initializer,
             bias_initializer=self.bias_initializer,
+            name="transform",
         )
+    
+        # Create layer normalization
         self._layer_norm = keras.layers.LayerNormalization(
             epsilon=self.layer_norm_epsilon,
+            name="layer_norm",
         )
+    
+        # Create final projection weights if no embedding weights provided
         if self.embedding_weights is None:
             self._kernel = self.add_weight(
-                name="output_kernel",
-                shape=[feature_size, self.vocabulary_size],
+                name="kernel",
+                shape=(encoding_dim, self.vocabulary_size),
                 initializer=self.kernel_initializer,
-                dtype=self.dtype,
             )
+    
+        # Create final bias term
         self._bias = self.add_weight(
-            name="output_bias",
-            shape=[self.vocabulary_size],
+            name="bias",
+            shape=(self.vocabulary_size,),
             initializer=self.bias_initializer,
-            dtype=self.dtype,
         )
+    
+        self._built = True
 
     def call(self, inputs, mask_positions):
         # Gather the encoded tokens at the masked indices.
