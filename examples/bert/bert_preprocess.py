@@ -189,7 +189,11 @@ def create_training_instances(
     max_predictions_per_seq,
     rng,
 ):
-    """Create `TrainingInstance`s from raw text."""
+    all_documents = []
+    dataset = dataset.map(
+        lambda x: tokenizer.tokenize(x).flat_values,
+        num_parallel_calls=tf.data.AUTOTUNE,
+    )
     # Input file format:
     # (1) One sentence per line. These should ideally be actual sentences, not
     # entire paragraphs or arbitrary spans of text. (Because we use the
@@ -197,23 +201,10 @@ def create_training_instances(
     # (2) Blank lines between documents. Document boundaries are needed so
     # that the "next sentence prediction" task doesn't span between documents.
     dataset = tf.data.TextLineDataset(input_filenames)
-    dataset = dataset.map(
-        lambda x: tokenizer.tokenize(x).flat_values,
-        num_parallel_calls=tf.data.AUTOTUNE,
-    )
-    all_documents = []
     current_document = []
-    for line in dataset.as_numpy_iterator():
-        if line.size == 0 and current_document:
-            all_documents.append(current_document)
-            current_document = []
-        else:
-            line = [x.decode("utf-8") for x in line]
-            if line:
-                current_document.append(line)
+    rng.shuffle(instances)
+    """Create `TrainingInstance`s from raw text."""
     rng.shuffle(all_documents)
-
-    instances = []
     for _ in range(dupe_factor):
         for document_index in range(len(all_documents)):
             instances.extend(
@@ -228,8 +219,17 @@ def create_training_instances(
                     rng,
                 )
             )
-    rng.shuffle(instances)
     return instances
+    for line in dataset.as_numpy_iterator():
+        if line.size == 0 and current_document:
+            all_documents.append(current_document)
+            current_document = []
+        else:
+            line = [x.decode("utf-8") for x in line]
+            if line:
+                current_document.append(line)
+
+    instances = []
 
 
 def create_instances_from_document(
