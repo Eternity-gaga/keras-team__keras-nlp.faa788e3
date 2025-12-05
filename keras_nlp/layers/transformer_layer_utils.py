@@ -19,20 +19,32 @@ from absl import logging
 
 
 def compute_causal_mask(inputs):
+    """Compute a causal mask for the given inputs.
+
+    Args:
+        inputs: Input tensor of shape [batch_size, sequence_length].
+
+    Returns:
+        A causal mask tensor of shape [batch_size, sequence_length, sequence_length]
+        where each position can only attend to previous positions.
+    """
     input_shape = tf.shape(inputs)
     batch_size, sequence_length = input_shape[0], input_shape[1]
-    i = tf.range(sequence_length)[:, tf.newaxis]
-    j = tf.range(sequence_length)
-    mask = tf.cast(i >= j, dtype="int32")
-    mask = tf.reshape(mask, (1, input_shape[1], input_shape[1]))
-    mult = tf.concat(
-        [
-            tf.expand_dims(batch_size, -1),
-            tf.constant([1, 1], dtype=tf.int32),
-        ],
-        axis=0,
+    
+    # Create a lower triangular matrix
+    mask = tf.linalg.band_part(
+        tf.ones((sequence_length, sequence_length), dtype=tf.int32),
+        -1,  # Lower triangle
+        0,   # Upper triangle (0 means keep only lower)
     )
-    return tf.tile(mask, mult)
+    
+    # Expand dimensions to [1, sequence_length, sequence_length] for broadcasting
+    mask = tf.expand_dims(mask, 0)
+    
+    # Tile to [batch_size, sequence_length, sequence_length]
+    mask = tf.tile(mask, [batch_size, 1, 1])
+    
+    return mask
 
 
 def merge_padding_and_attention_mask(
