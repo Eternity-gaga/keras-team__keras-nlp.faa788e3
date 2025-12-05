@@ -122,23 +122,6 @@ class MLMHead(keras.layers.Layer):
         self.bias_initializer = keras.initializers.get(bias_initializer)
         self._built = False
 
-        if vocabulary_size is None and embedding_weights is None:
-            raise ValueError(
-                "One of `vocabulary_size` or `embedding_weights` must be set. "
-                "Received: `vocabulary_size=None`, `embedding_weights=None`"
-            )
-
-        if embedding_weights is not None:
-            shape = embedding_weights.shape
-            if vocabulary_size is not None and vocabulary_size != shape[0]:
-                raise ValueError(
-                    "`vocabulary_size` should match the first dimension of the "
-                    "shape of `embedding_weights`. Received: "
-                    f"`vocabulary_size={vocabulary_size}`, "
-                    f"`embedding_weights.shape={shape}`"
-                )
-            self.vocabulary_size = shape[0]
-
     def build(self, input_shapes):
         feature_size = input_shapes[-1]
 
