@@ -293,8 +293,6 @@ def decode_record(record):
     example = tf.io.parse_single_example(record, name_to_features)
     for name in list(example.keys()):
         value = example[name]
-        if value.dtype == tf.int64:
-            value = tf.cast(value, tf.int32)
         example[name] = value
 
     inputs = {
