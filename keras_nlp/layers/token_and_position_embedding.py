@@ -98,8 +98,8 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
         self.position_embedding = keras_nlp.layers.PositionEmbedding(
             sequence_length=sequence_length,
             initializer=clone_initializer(self.embeddings_initializer),
-            name="position_embedding"
-            + str(keras.backend.get_uid("position_embedding")),
+            name=str(keras.backend.get_uid("position_embedding"))
+            + "position_embedding",
         )
         self.supports_masking = self.token_embedding.supports_masking
 
