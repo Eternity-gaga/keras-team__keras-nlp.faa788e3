@@ -69,21 +69,6 @@ class RougeBase(keras.metrics.Metric):
                 "package. Please install it with `pip install rouge-score`."
             )
 
-        if not tf.as_dtype(self.dtype).is_floating:
-            raise ValueError(
-                "`dtype` must be a floating point type. "
-                f"Received: dtype={dtype}"
-            )
-
-        if variant not in tuple(
-            ("rouge" + str(order) for order in range(1, 10))
-        ) + ("rougeL",):
-            raise ValueError(
-                "Invalid variant of ROUGE. Should be one of: rougeN, rougeL, "
-                "with N ranging from 1 to 9. Received: "
-                f"variant={variant}"
-            )
-
         self.variant = variant
         self.use_stemmer = use_stemmer
 
