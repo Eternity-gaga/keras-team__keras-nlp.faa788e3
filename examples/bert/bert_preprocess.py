@@ -463,13 +463,9 @@ def truncate_seq_pair(tokens_a, tokens_b, max_num_tokens, rng):
 
 def main(_):
     print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
     if not input_filenames:
         print("No input files found. Check `input_files` flag.")
         sys.exit(1)
-
-    # Load the vocabulary.
-    vocab = []
     with open(FLAGS.vocab_file, "r") as vocab_file:
         for line in vocab_file:
             vocab.append(line.strip())
@@ -480,20 +476,8 @@ def main(_):
     )
 
     rng = random.Random(FLAGS.random_seed)
-    instances = create_training_instances(
-        input_filenames,
-        tokenizer,
-        vocab,
-        PREPROCESSING_CONFIG["max_seq_length"],
-        PREPROCESSING_CONFIG["dupe_factor"],
-        PREPROCESSING_CONFIG["short_seq_prob"],
-        PREPROCESSING_CONFIG["masked_lm_prob"],
-        PREPROCESSING_CONFIG["max_predictions_per_seq"],
-        rng,
-    )
 
     print(f"Outputting to {FLAGS.output_file}.")
-    output_directory = os.path.dirname(FLAGS.output_file)
     if not os.path.exists(output_directory):
         os.mkdir(output_directory)
     write_instance_to_example_files(
