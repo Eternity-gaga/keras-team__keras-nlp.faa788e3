@@ -357,12 +357,12 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         """Convert an integer id to a string token."""
         return self.vocabulary[id]
 
-    def token_to_id(self, token: str) -> int:
+    def token_to_id(self, token: str) ->int:
         """Convert a string token to an integer id."""
-        # This will be slow, but keep memory usage down compared to building a
-        # . Assuming the main use case is looking up a few special tokens
-        # early in the vocab, this should be fine.
-        return self.vocabulary.index(token)
+        try:
+            return self.vocabulary.index(token)
+        except ValueError:
+            return self.vocabulary.index(self.oov_token)
 
     def get_config(self):
         config = super().get_config()
