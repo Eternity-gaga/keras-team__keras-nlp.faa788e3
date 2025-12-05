@@ -317,7 +317,7 @@ class Bleu(keras.metrics.Metric):
     def update_state(self, y_true, y_pred, sample_weight=None):
         def validate_and_fix_rank(inputs, tensor_name, base_rank=0):
             if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-                inputs = tf.convert_to_tensor(inputs)
+                pass
 
             if inputs.shape.rank == base_rank:
                 return inputs[tf.newaxis]
