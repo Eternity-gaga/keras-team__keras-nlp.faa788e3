@@ -140,12 +140,21 @@ def main(_):
     )
 
     def preprocess_data(inputs, labels):
-        inputs = [tokenizer(x) for x in inputs]
-        token_ids, segment_ids = packer(inputs)
+        """Tokenize and pack input text for BERT classification."""
+        # Handle both single-sentence and two-sentence inputs
+        if len(inputs) == 1:
+            tokens = tokenizer(inputs[0])
+            packed = packer([tokens])
+        else:
+            tokens1 = tokenizer(inputs[0])
+            tokens2 = tokenizer(inputs[1])
+            packed = packer([tokens1, tokens2])
+    
+        # Return token IDs, segment IDs, and labels
         return {
-            "token_ids": token_ids,
-            "segment_ids": segment_ids,
-            "padding_mask": tf.cast(token_ids != 0, "int32"),
+            "token_ids": packed["token_ids"],
+            "segment_ids": packed["segment_ids"],
+            "padding_mask": packed["padding_mask"],
         }, labels
 
     # Read and preprocess GLUE task data.
