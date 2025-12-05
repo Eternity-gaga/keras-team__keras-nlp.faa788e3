@@ -171,7 +171,6 @@ class MLMHead(keras.layers.Layer):
 
         # Apply a trainable linear transformation and a layer norm.
         x = self._dense(x)
-        x = self._layer_norm(x)
 
         # Transform encodings to vocabulary_size predictions.
         if self.embedding_weights is None:
@@ -182,7 +181,6 @@ class MLMHead(keras.layers.Layer):
                 tf.cast(self.embedding_weights, self.compute_dtype),
                 transpose_b=True,
             )
-        outputs = outputs + self._bias
 
         # Apply a final activation.
         if self.activation is not None:
