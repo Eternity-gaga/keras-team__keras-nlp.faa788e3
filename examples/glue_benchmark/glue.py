@@ -219,8 +219,6 @@ def main(_):
     else:
         # Use default strategy is not using TPU.
         strategy = tf.distribute.get_strategy()
-
-    train_ds, test_ds, val_ds, idx_order = load_data(FLAGS.task_name)
     # ----- Custom code block starts -----
     bert_preprocessor = keras_nlp.models.BertPreprocessor.from_preset(
         "bert_base_en_uncased"
@@ -230,12 +228,7 @@ def main(_):
     # by the model.
     def preprocess_fn(feature, label):
         return bert_preprocessor(feature), label
-
-    # ----- Custom code block ends -----
-
-    train_ds = preprocess_data(preprocess_fn, train_ds)
     val_ds = preprocess_data(preprocess_fn, val_ds)
-    test_ds = preprocess_data(preprocess_fn, test_ds)
 
     if FLAGS.load_finetuning_model:
         with strategy.scope():
@@ -247,8 +240,6 @@ def main(_):
             loss = keras.losses.SparseCategoricalCrossentropy(from_logits=True)
             metrics = [keras.metrics.SparseCategoricalAccuracy()]
             if FLAGS.task_name == "stsb":
-                num_classes = 1
-                loss = keras.losses.MeanSquaredError()
                 metrics = [keras.metrics.MeanSquaredError()]
             elif FLAGS.task_name in (
                 "mnli",
@@ -271,12 +262,6 @@ def main(_):
             finetuning_model = keras_nlp.models.BertClassifier(
                 backbone=bert_model,
                 num_classes=num_classes,
-            )
-            # ----- Custom code block ends -----
-            lr = tf.keras.optimizers.schedules.PolynomialDecay(
-                FLAGS.learning_rate,
-                decay_steps=train_ds.cardinality() * FLAGS.epochs,
-                end_learning_rate=0.0,
             )
             optimizer = tf.keras.optimizers.experimental.AdamW(
                 lr, weight_decay=0.01, global_clipnorm=1.0
