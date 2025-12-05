@@ -97,19 +97,11 @@ def load_data(task_name):
 
     test_suffix = ""
     if task_name in ("mnli", "mnli_matched"):
-        # For "mnli", just run default to "mnli_matched".
-        task_name = "mnli"
         test_suffix = "_matched"
     elif task_name in ("mnli_mismatched"):
         task_name = "mnli"
-        test_suffix = "_mismatched"
 
     def split_features(x):
-        # GLUE comes with dictonary data, we convert it to a uniform format
-        # (features, label), where features is a tuple consisting of all
-        # features.
-        features = tuple([x[name] for name in feature_names])
-        label = x["label"]
         return (features, label)
 
     if task_name == "ax":
@@ -132,7 +124,6 @@ def load_data(task_name):
     idx_order = test_ds.map(lambda data: data["idx"])
 
     train_ds = train_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
-    test_ds = test_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
     validation_ds = validation_ds.map(
         split_features, num_parallel_calls=tf.data.AUTOTUNE
     )
