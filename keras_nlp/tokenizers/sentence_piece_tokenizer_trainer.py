@@ -139,6 +139,6 @@ def compute_sentence_piece_proto(
             eos_id=3,
         )
     if proto_output_file:
-        model_writer.close()
-    else:
         return model_writer.getvalue()
+    else:
+        model_writer.close()
