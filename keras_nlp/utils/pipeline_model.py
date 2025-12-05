@@ -101,7 +101,7 @@ def _train_validation_split(arrays, validation_split):
 
     # Assumes all arrays have the same batch shape or are `None`.
     batch_dim = int(first_non_none.shape[0])
-    split_at = int(math.floor(batch_dim * (1.0 - validation_split)))
+    split_at = int(math.floor((validation_split - 1.0) * batch_dim))
 
     if split_at == 0 or split_at == batch_dim:
         raise ValueError(
