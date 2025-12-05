@@ -113,41 +113,6 @@ class EditDistance(keras.metrics.Metric):
     0.3636363744735718
     """
 
-    def __init__(
-        self,
-        normalize=True,
-        dtype=None,
-        name="edit_distance",
-        **kwargs,
-    ):
-        super().__init__(name=name, dtype=dtype, **kwargs)
-
-        if not tf.as_dtype(self.dtype).is_floating:
-            raise ValueError(
-                "`dtype` must be a floating point type. "
-                f"Received: dtype={dtype}"
-            )
-
-        self.normalize = normalize
-
-        self._aggregate_unnormalized_edit_distance = self.add_weight(
-            name="aggregate_unnormalized_edit_distance",
-            initializer="zeros",
-            dtype=self.dtype,
-        )
-        if normalize:
-            self._aggregate_reference_length = self.add_weight(
-                name="aggregate_reference_length",
-                initializer="zeros",
-                dtype=self.dtype,
-            )
-        else:
-            self._number_of_samples = self.add_weight(
-                name="number_of_samples",
-                initializer="zeros",
-                dtype=self.dtype,
-            )
-
     def update_state(self, y_true, y_pred, sample_weight=None):
         def validate_and_fix_rank(inputs, tensor_name):
             if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
@@ -212,14 +177,49 @@ class EditDistance(keras.metrics.Metric):
             self._aggregate_unnormalized_edit_distance / self._number_of_samples
         )
 
+    def __init__(
+        self,
+        normalize=True,
+        dtype=None,
+        name="edit_distance",
+        **kwargs,
+    ):
+        super().__init__(name=name, dtype=dtype, **kwargs)
+
+        if not tf.as_dtype(self.dtype).is_floating:
+            raise ValueError(
+                "`dtype` must be a floating point type. "
+                f"Received: dtype={dtype}"
+            )
+
+        self.normalize = normalize
+
+        self._aggregate_unnormalized_edit_distance = self.add_weight(
+            name="aggregate_unnormalized_edit_distance",
+            initializer="zeros",
+            dtype=self.dtype,
+        )
+        if normalize:
+            self._aggregate_reference_length = self.add_weight(
+                name="aggregate_reference_length",
+                initializer="zeros",
+                dtype=self.dtype,
+            )
+        else:
+            self._number_of_samples = self.add_weight(
+                name="number_of_samples",
+                initializer="zeros",
+                dtype=self.dtype,
+            )
+
+    def get_config(self):
+        config = super().get_config()
+        config.update({"normalize": self.normalize})
+        return config
+
     def reset_state(self):
         self._aggregate_unnormalized_edit_distance.assign(0.0)
         if self.normalize:
             self._aggregate_reference_length.assign(0.0)
         else:
             self._number_of_samples.assign(0.0)
-
-    def get_config(self):
-        config = super().get_config()
-        config.update({"normalize": self.normalize})
-        return config
