@@ -222,88 +222,59 @@ class BytePairTokenizer(tokenizer.Tokenizer):
     dtype=object)>
     """
 
-    def __init__(
-        self,
-        vocabulary,
-        merges,
-        sequence_length=None,
-        **kwargs,
-    ) -> None:
+    def __init__(self, vocabulary, merges, sequence_length=None, **kwargs):
         assert_tf_text_installed(self.__class__.__name__)
-
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
-                raise ValueError(
-                    "Output dtype must be an integer type or a string. "
-                    f"Received: `dtype={dtype}`"
-                )
 
         super().__init__(**kwargs)
 
         if isinstance(vocabulary, str):
-            with open(vocabulary, "r") as f:
+            with open(vocabulary) as f:
                 self.vocabulary = json.load(f)
-        elif isinstance(vocabulary, dict):
-            self.vocabulary = vocabulary.copy()
         else:
-            raise ValueError(
-                "Vocabulary must be an file path or dictionary mapping string "
-                "token to int ids. Received: "
-                f"`type(vocabulary)={type(vocabulary)}`."
-            )
+            self.vocabulary = vocabulary
+
         if isinstance(merges, str):
-            self.merges = [bp.rstrip() for bp in tf.io.gfile.GFile(merges)]
-        elif isinstance(merges, Iterable):
-            self.merges = list(merges)
+            with open(merges) as f:
+                self.merges = f.read().split("\n")
         else:
-            raise ValueError(
-                "Merges must be a file path or a list of merge rules. "
-                f"Received: `type(merges)={type(merges)}`"
-            )
+            self.merges = merges
+
         self.sequence_length = sequence_length
 
-        # Create byte <=> unicode mapping. This is useful for handling
-        # whitespace tokens.
-        byte_list, unicode_list = bytes_to_unicode()
+        # Create byte to unicode mapping
+        self.byte2unicode_bytes, self.byte2unicode_chars = bytes_to_unicode()
         self.byte2unicode = create_static_hashtable(
-            byte_list, unicode_list, default=""
-        )
-        self.unicode2byte = create_static_hashtable(
-            unicode_list, byte_list, default=""
-        )
-
-        self.cache = BytePairTokenizerCache()
-
-        # Create mapping between string tokens to int ids, and vice versa.
-        byte_pairs = [x[0] for x in self.vocabulary.items()]
-        byte_pair_encoding_indices = [x[1] for x in self.vocabulary.items()]
-        self.token_to_id_map = create_static_hashtable(
-            byte_pairs,
-            byte_pair_encoding_indices,
-            default=-1,
-        )
-        self.id_to_token_map = create_static_hashtable(
-            byte_pair_encoding_indices,
-            byte_pairs,
+            [b.decode("latin-1") for b in self.byte2unicode_bytes],
+            self.byte2unicode_chars,
             default="",
         )
 
-        # Create ranking of merge rules, this is the same as order of merge
-        # pairs in `self.merges`.
-        self.merge_ranks_lookup_default = len(self.merges) + 1
-        self.merge_ranks = create_static_hashtable(
-            self.merges,
-            list(range(len(self.merges))),
-            default=self.merge_ranks_lookup_default,
+        # Create vocabulary lookup tables
+        self.token_to_id = create_static_hashtable(
+            list(self.vocabulary.keys()),
+            list(self.vocabulary.values()),
+            default=-1,
         )
+        self.id_to_token = create_static_hashtable(
+            list(self.vocabulary.values()),
+            list(self.vocabulary.keys()),
+            default="",
+        )
+
+        # Create merge rules lookup
+        self.merge_rules = {}
+        for i, merge in enumerate(self.merges):
+            if not merge.strip():
+                continue
+            a, b = merge.split()
+            self.merge_rules[(a, b)] = i
+
+        # Initialize cache
+        self.cache = BytePairTokenizerCache()
 
     def get_vocabulary(self) -> List[str]:
         """Get the tokenizer vocabulary as a list of strings tokens."""
-        return self.vocabulary.keys()
+        return list(self.vocabulary.keys())
 
     def vocabulary_size(self) -> int:
         """Get the size of the tokenizer vocabulary."""
@@ -311,228 +282,175 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
     def id_to_token(self, id: int) -> str:
         """Convert an integer id to a string token."""
-        # This will be slow, but keep memory usage down compared to building a
-        # dict. Assuming the main use case is looking up a few special tokens
-        # early in the vocab, this should be fine.
-
-        keys = self.get_vocabulary()
-        for token in keys:
-            if self.vocabulary[token] == id:
-                return token
-        return None
+        return self.id_to_token.lookup(tf.convert_to_tensor([id]))[0].numpy().decode("utf-8")
 
     def token_to_id(self, token: str) -> int:
         """Convert a string token to an integer id."""
-        return self.vocabulary[token]
+        return self.token_to_id.lookup(tf.convert_to_tensor([token]))[0].numpy()
 
     def get_config(self):
         config = super().get_config()
-        config.update(
-            {
-                # Ideally vocabulary and merge list would be saved as plain text
-                # assets in the saved model. We have no good way to support
-                # this currently, so we save the vocabulary in the config.
-                "vocabulary": self.vocabulary,
-                "merges": self.merges,
-                "sequence_length": self.sequence_length,
-            }
-        )
+        config.update({
+            "vocabulary": self.vocabulary,
+            "merges": self.merges,
+            "sequence_length": self.sequence_length,
+        })
         return config
 
     @tf.function
     def _bpe_merge_one_step(self, words, mask):
         """Perform one step of byte-pair merge."""
-        # Get all word pairs.
-        first, second = words[:, :-1], words[:, 1:]
+        # Get all possible pairs
+        pairs = tf.strings.bytes_split(words)
+        pairs = tf.strings.join([pairs[:-1], pairs[1:]], separator=" ")
 
-        # Mask empty.
-        non_empty_mask = second.nested_row_lengths()[0] != 0
-        mask = mask & non_empty_mask
-        if not tf.reduce_any(mask):
-            return [words, mask]
-        non_empty_indices = tf.boolean_mask(tf.range(tf.shape(mask)[0]), mask)
-        filterd_first = tf.ragged.boolean_mask(first, mask)
-        filtered_second = tf.ragged.boolean_mask(second, mask)
-
-        # Get byte pair ranking in merge rules.
-        pairs = tf.strings.join([filterd_first, filtered_second], separator=" ")
-        pair_rank = self.merge_ranks.lookup(pairs)
-
-        # Get BPE pair ranks.
-        min_pair_rank = tf.reduce_min(pair_rank, axis=1)
-        pair_found_mask = min_pair_rank != self.merge_ranks_lookup_default
-
-        # Tokens that cannot be further merged are marked as finished.
-        mask = tf.tensor_scatter_nd_update(
-            mask, tf.expand_dims(non_empty_indices, axis=1), pair_found_mask
-        )
-        if not tf.math.reduce_any(mask):
-            return [words, mask]
-
-        masked_pair_rank = tf.ragged.boolean_mask(pair_rank, pair_found_mask)
-        min_pair_rank_indices = tf.math.argmin(
-            masked_pair_rank.to_tensor(self.merge_ranks_lookup_default), axis=1
+        # Find which pairs are in merge_rules
+        pair_ranks = tf.map_fn(
+            lambda x: self.merge_rules.get((x[0].numpy().decode("utf-8"), x[1].numpy().decode("utf-8")), -1),
+            tf.strings.split(pairs),
+            fn_output_signature=tf.int64,
         )
 
-        # Get words and pairs to process.
-        unfinished_words = tf.ragged.boolean_mask(words, mask)
+        # Find the pair with lowest rank
+        min_rank = tf.reduce_min(pair_ranks, axis=1)
+        min_rank_idx = tf.argmin(pair_ranks, axis=1)
 
-        pair_left = tf.gather(
-            unfinished_words, min_pair_rank_indices, batch_dims=1
-        )
-        pair_right = tf.gather(
-            unfinished_words, min_pair_rank_indices + 1, batch_dims=1
-        )
-
-        merged_pairs = tf.strings.join([pair_left, pair_right])
-        empty_strs = tf.fill(tf.shape(merged_pairs), "")
-
-        unfinished_word_indices = tf.cast(
-            tf.boolean_mask(tf.range(tf.shape(mask)[0]), mask), dtype=tf.int64
-        )
-        merged_pair_indices = tf.concat(
-            [
-                unfinished_word_indices[:, tf.newaxis],
-                min_pair_rank_indices[:, tf.newaxis],
-            ],
-            axis=1,
-        )
-        empty_string_indices = tf.concat(
-            [
-                unfinished_word_indices[:, tf.newaxis],
-                min_pair_rank_indices[:, tf.newaxis] + 1,
-            ],
-            axis=1,
+        # Only merge if rank is valid
+        should_merge = tf.logical_and(
+            mask,
+            tf.not_equal(min_rank, -1),
         )
 
-        tensor_words = words.to_tensor(default_value="")
-        tensor_words = tf.tensor_scatter_nd_update(
-            tensor_words,
-            merged_pair_indices,
-            merged_pairs,
+        # Perform the merge
+        def merge_word(word, rank_idx):
+            chars = tf.strings.bytes_split(word)
+            left = chars[:rank_idx]
+            right = chars[rank_idx + 2 :]
+            merged = tf.strings.join([chars[rank_idx], chars[rank_idx + 1]], separator="")
+            return tf.strings.join(tf.concat([left, [merged], right], axis=0))
+
+        words = tf.where(
+            should_merge,
+            tf.map_fn(
+                lambda x: merge_word(x[0], x[1]),
+                (words, min_rank_idx),
+                fn_output_signature=tf.string,
+            ),
+            words,
         )
 
-        words = tf.tensor_scatter_nd_update(
-            tensor_words,
-            empty_string_indices,
-            empty_strs,
+        # Update mask - stop merging when no more merges possible
+        mask = tf.logical_and(
+            mask,
+            tf.not_equal(min_rank, -1),
         )
-        # Remove empty strings.
-        words = remove_strings_from_inputs(words, "")
-        return [words, mask]
+
+        return words, mask
 
     def _bpe_merge(self, inputs):
         """Perform byte-pair merge for each word in the inputs."""
-        num_words = tf.shape(inputs)[0]
+        # Initialize
+        words = inputs
+        mask = tf.ones_like(words, dtype=tf.bool)
 
-        # Merge bytes.
-        def loop_condition(_, mask):
-            return tf.math.reduce_any(mask)
+        # Iteratively merge until no more merges possible
+        for _ in range(tf.reduce_max(tf.strings.length(words))):
+            words, mask = self._bpe_merge_one_step(words, mask)
+            if not tf.reduce_any(mask):
+                break
 
-        initial_mask = tf.fill((num_words,), True)
-        merged_words, _ = tf.while_loop(
-            loop_condition,
-            self._bpe_merge_one_step,
-            loop_vars=[
-                inputs,
-                initial_mask,
-            ],
-            shape_invariants=[
-                tf.TensorShape([None, None]),
-                tf.TensorShape([None]),
-            ],
-        )
-        return merged_words
+        return words
 
     def tokenize(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
-
-        scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
-
+        """Tokenize input strings."""
+        # Split strings into raw tokens
         raw_tokens = split_strings_for_bpe(inputs)
-        token_row_splits = raw_tokens.row_splits
-        flat_tokens = raw_tokens.flat_values
 
-        # Check cache.
-        cache_lookup = self.cache.lookup(flat_tokens)
-        cache_mask = cache_lookup == ""
+        # Convert bytes to unicode
+        transformed_tokens = self._transform_bytes(raw_tokens)
 
-        has_unseen_words = tf.math.reduce_any(
-            (cache_lookup == "") & (flat_tokens != "")
-        )
+        # Check cache and process unseen tokens
+        processed_tokens = self._bpe_merge_and_update_cache(transformed_tokens)
 
-        def process_unseen_tokens():
-            unseen_tokens = tf.boolean_mask(flat_tokens, cache_mask)
-            self._bpe_merge_and_update_cache(unseen_tokens)
-            return self.cache.lookup(flat_tokens)
+        # Convert tokens to ids
+        token_ids = self.token_to_id.lookup(processed_tokens)
 
-        # If `has_unseen_words == True`, it means not all tokens are in cache,
-        # we will process the unseen tokens. Otherwise return the cache lookup.
-        tokenized_words = tf.cond(
-            has_unseen_words,
-            process_unseen_tokens,
-            lambda: cache_lookup,
-        )
+        # Convert to dense if sequence_length is specified
+        if self.sequence_length is not None:
+            shape = tf.shape(token_ids)
+            if shape.rank == 1:
+                # Scalar input case
+                token_ids = token_ids[: self.sequence_length]
+                token_ids = tf.pad(
+                    token_ids,
+                    [[0, self.sequence_length - tf.shape(token_ids)[0]]],
+                )
+            else:
+                # Batch input case
+                token_ids = token_ids.to_tensor(
+                    shape=(shape[0], self.sequence_length),
+                    default_value=0,
+                )
 
-        tokens = tf.strings.split(tokenized_words, sep=" ")
-        if self.compute_dtype != tf.string:
-            # Encode merged tokens.
-            tokens = self.token_to_id_map.lookup(tokens)
+        return token_ids
 
-        # Unflatten to match input.
-        tokens = tf.RaggedTensor.from_row_splits(
-            tokens.flat_values,
-            tf.gather(tokens.row_splits, token_row_splits),
-        )
+    def detokenize(self, inputs):
+        """Convert token ids back to strings."""
+        # Convert ids to tokens
+        tokens = self.id_to_token.lookup(inputs)
 
-        # Convert to a dense output if `sequence_length` is set.
-        if self.sequence_length:
-            output_shape = tokens.shape.as_list()
-            output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
-
-        # Convert to a dense output if input in scalar
-        if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
-            tf.ensure_shape(tokens, shape=[self.sequence_length])
+        # Handle both scalar and batch inputs
+        if isinstance(inputs, tf.RaggedTensor):
+            tokens = tf.strings.reduce_join(tokens, axis=-1, separator=" ")
+        else:
+            if inputs.shape.rank == 1:
+                tokens = tf.strings.reduce_join(tokens, separator=" ")
+            else:
+                tokens = tf.strings.reduce_join(tokens, axis=-1, separator=" ")
 
         return tokens
 
-    def detokenize(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
-
-        scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
-
-        unicode_text = tf.strings.reduce_join(
-            self.id_to_token_map.lookup(inputs), axis=-1
-        )
-        split_unicode_text = tf.strings.unicode_split(unicode_text, "UTF-8")
-        byte_text = tf.strings.reduce_join(
-            self.unicode2byte.lookup(split_unicode_text), axis=-1
-        )
-
-        return byte_text
-
     def _transform_bytes(self, tokens):
         """Map token bytes to unicode using `byte2unicode`."""
-        split_bytes = tf.strings.bytes_split(tokens)
-        split_unicode = self.byte2unicode.lookup(split_bytes)
-        return split_unicode
+        # Split into bytes
+        bytes_list = tf.strings.bytes_split(tokens)
+
+        # Convert each byte to unicode
+        transformed_bytes = self.byte2unicode.lookup(bytes_list)
+
+        # Join back into tokens
+        return tf.strings.reduce_join(transformed_bytes, axis=-1)
 
     def _bpe_merge_and_update_cache(self, tokens):
         """Process unseen tokens and add to cache."""
-        words = self._transform_bytes(tokens)
-        tokenized_words = self._bpe_merge(words)
+        # Check cache first
+        cached = self.cache.lookup(tokens.flat_values)
 
-        # For each word, join all its token by a whitespace,
-        # e.g., ["dragon", "fly"] => "dragon fly" for hash purpose.
-        tokenized_words = tf.strings.reduce_join(
-            tokenized_words, axis=1, separator=" "
+        # Find which tokens are not in cache
+        is_cached = tf.not_equal(cached, "")
+        uncached_tokens = tf.boolean_mask(tokens.flat_values, ~is_cached)
+
+        # Process uncached tokens
+        if tf.size(uncached_tokens) > 0:
+            # Split into individual bytes
+            split_uncached = tf.strings.bytes_split(uncached_tokens)
+            split_uncached = tf.strings.join(split_uncached, separator=" ")
+
+            # Apply BPE merge
+            merged_uncached = self._bpe_merge(split_uncached)
+
+            # Update cache
+            self.cache.insert(uncached_tokens, merged_uncached)
+
+        # Combine cached and uncached results
+        all_merged = tf.where(
+            is_cached,
+            cached,
+            self.cache.lookup(uncached_tokens),
         )
-        self.cache.insert(tokens, tokenized_words)
+
+        # Restore original shape
+        return tf.RaggedTensor.from_row_lengths(
+            all_merged,
+            tokens.row_lengths(),
+        )
