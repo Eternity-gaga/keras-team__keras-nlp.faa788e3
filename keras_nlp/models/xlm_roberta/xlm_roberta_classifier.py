@@ -122,8 +122,6 @@ class XLMRobertaClassifier(keras.Model):
 
     @classmethod
     def from_config(cls, config):
-        if "backbone" in config:
-            config["backbone"] = keras.layers.deserialize(config["backbone"])
         return cls(**config)
 
     @classproperty

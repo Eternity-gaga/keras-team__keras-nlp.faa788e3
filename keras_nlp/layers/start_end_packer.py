@@ -107,7 +107,7 @@ class StartEndPacker(keras.layers.Layer):
             inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
+        if inputs.shape.rank > 2 or inputs.shape.rank < 1:
             raise ValueError(
                 "Input must either be rank 1 or rank 2. Received input with "
                 f"rank={inputs.shape.rank}"
@@ -130,7 +130,7 @@ class StartEndPacker(keras.layers.Layer):
             end_token_id_tensor = tf.fill((batch_size, 1), self.end_value)
 
             # Trim to leave room for end token.
-            inputs = inputs[..., : self.sequence_length - 1]
+            inputs = inputs[..., : self.sequence_length + 1]
             inputs = tf.concat([inputs, end_token_id_tensor], axis=-1)
 
         # Pad to desired length.
