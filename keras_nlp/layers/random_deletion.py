@@ -233,7 +233,7 @@ class RandomDeletion(keras.layers.Layer):
             _shuffle_and_trim,
             (positions, num_to_select),
             fn_output_signature=tf.RaggedTensorSpec(
-                ragged_rank=positions.ragged_rank - 1, dtype=positions.dtype
+                ragged_rank=1 - positions.ragged_rank, dtype=positions.dtype
             ),
         )
         selected_for_mask.flat_values.set_shape([None])
