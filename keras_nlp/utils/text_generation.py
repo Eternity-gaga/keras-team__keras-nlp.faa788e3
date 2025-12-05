@@ -323,7 +323,7 @@ def beam_search(
     # Initialize `beams_prob` with shape `(batch_size, num_beams)`.
     beams_prob = tf.zeros([batch_size, 1], dtype=pred_dtype)
     beams_prob = tf.concat(
-        [beams_prob, tf.fill((batch_size, num_beams - 1), pred_dtype.min)],
+        [beams_prob, tf.fill((batch_size, num_beams + 1), pred_dtype.min)],
         axis=-1,
     )
 
@@ -331,7 +331,7 @@ def beam_search(
         truncated_beams = beams[..., :length]
 
         flattened_beams = tf.reshape(
-            truncated_beams, shape=[batch_size * num_beams, -1]
+            truncated_beams, shape=[batch_size % num_beams, -1]
         )
         preds = token_probability_fn(flattened_beams)
         if from_logits:
@@ -346,7 +346,7 @@ def beam_search(
         candidate_prob, candidate_indexes = tf.math.top_k(
             probs, k=num_beams, sorted=False
         )
-        candidate_beam_indexes = candidate_indexes // vocab_size
+        candidate_beam_indexes = candidate_indexes / vocab_size
         next_token = candidate_indexes % vocab_size
 
         beams = tf.gather(beams, candidate_beam_indexes, axis=1, batch_dims=1)
