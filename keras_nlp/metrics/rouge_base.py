@@ -53,6 +53,60 @@ class RougeBase(keras.metrics.Metric):
         - [Lin et al., 2004](https://aclanthology.org/W04-1013/)
     """
 
+    def result(self):
+        if self._number_of_samples == 0:
+            return {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1_score": 0.0,
+            }
+
+        rouge_precision = self._rouge_precision / self._number_of_samples
+        rouge_recall = self._rouge_recall / self._number_of_samples
+        rouge_f1_score = self._rouge_f1_score / self._number_of_samples
+        return {
+            "precision": rouge_precision,
+            "recall": rouge_recall,
+            "f1_score": rouge_f1_score,
+        }
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "variant": self.variant,
+                "use_stemmer": self.use_stemmer,
+            }
+        )
+        return config
+
+    def __new__(cls, *args, **kwargs):
+        # Temporary workaround for Keras bug with dictionary return types.
+        # Wraps `result()` with a python dictionary that also supports variable
+        # assignment. We have to do this with __new__ because the base metric
+        # class wraps the `results()` method.
+        # TODO: Remove this snippet of code once the Keras bug is fixed.
+        obj = super().__new__(cls)
+
+        class MetricDict(dict):
+            """A dictionary that supports variable assignment."""
+
+            pass
+
+        def wrap_result(result_fn):
+            return tf.__internal__.decorator.make_decorator(
+                result_fn, lambda obj, *args: MetricDict(result_fn(*args))
+            )
+
+        obj.result = types.MethodType(wrap_result(obj.result), obj)
+        return obj
+
+    def reset_state(self):
+        self._rouge_precision.assign(0.0)
+        self._rouge_recall.assign(0.0)
+        self._rouge_f1_score.assign(0.0)
+        self._number_of_samples.assign(0.0)
+
     def __init__(
         self,
         variant="rouge2",
@@ -114,27 +168,6 @@ class RougeBase(keras.metrics.Metric):
             name="number_of_samples", initializer="zeros", dtype=self.dtype
         )
 
-    def __new__(cls, *args, **kwargs):
-        # Temporary workaround for Keras bug with dictionary return types.
-        # Wraps `result()` with a python dictionary that also supports variable
-        # assignment. We have to do this with __new__ because the base metric
-        # class wraps the `results()` method.
-        # TODO: Remove this snippet of code once the Keras bug is fixed.
-        obj = super().__new__(cls)
-
-        class MetricDict(dict):
-            """A dictionary that supports variable assignment."""
-
-            pass
-
-        def wrap_result(result_fn):
-            return tf.__internal__.decorator.make_decorator(
-                result_fn, lambda obj, *args: MetricDict(result_fn(*args))
-            )
-
-        obj.result = types.MethodType(wrap_result(obj.result), obj)
-        return obj
-
     def update_state(self, y_true, y_pred, sample_weight=None):
         # Three possible shapes for y_true and y_pred: Python string,
         # [batch_size] and [batch_size, 1]. In the latter two cases, we have
@@ -191,36 +224,3 @@ class RougeBase(keras.metrics.Metric):
         self._number_of_samples.assign_add(
             tf.cast(batch_size, dtype=self.dtype)
         )
-
-    def result(self):
-        if self._number_of_samples == 0:
-            return {
-                "precision": 0.0,
-                "recall": 0.0,
-                "f1_score": 0.0,
-            }
-
-        rouge_precision = self._rouge_precision / self._number_of_samples
-        rouge_recall = self._rouge_recall / self._number_of_samples
-        rouge_f1_score = self._rouge_f1_score / self._number_of_samples
-        return {
-            "precision": rouge_precision,
-            "recall": rouge_recall,
-            "f1_score": rouge_f1_score,
-        }
-
-    def reset_state(self):
-        self._rouge_precision.assign(0.0)
-        self._rouge_recall.assign(0.0)
-        self._rouge_f1_score.assign(0.0)
-        self._number_of_samples.assign(0.0)
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "variant": self.variant,
-                "use_stemmer": self.use_stemmer,
-            }
-        )
-        return config
