@@ -122,51 +122,48 @@ def process_file(filename):
 
 
 def main(_):
-    nltk.download("punkt")
-    print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
-    if not input_filenames:
-        print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
+    """Process input files to split documents into sentences and save to sharded output files."""
+    # Set random seed for reproducibility
+    random.seed(FLAGS.random_seed)
 
-    # Randomize files so we aren't processing input directories sequentially.
-    rng = random.Random(FLAGS.random_seed)
-    rng.shuffle(input_filenames)
+    # Create output directory if it doesn't exist
+    os.makedirs(FLAGS.output_directory, exist_ok=True)
 
-    # We will read and sentence split with multiprocessing, but write from
-    # a single thread to balance our shard sizes well.
-    pool = multiprocessing.Pool(FLAGS.num_jobs)
+    # Get list of input files
+    input_files = list_filenames_for_arg(FLAGS.input_files)
+    random.shuffle(input_files)
 
-    print(f"Outputting to {FLAGS.output_directory}.")
-    if not os.path.exists(FLAGS.output_directory):
-        os.mkdir(FLAGS.output_directory)
+    # Determine number of jobs (processes) to use
+    num_jobs = FLAGS.num_jobs or multiprocessing.cpu_count()
 
-    progbar = keras.utils.Progbar(len(input_filenames), unit_name="files")
-    progbar.update(0)
-    with contextlib.ExitStack() as stack:
-        # Open all files.
-        output_files = []
-        for i in range(FLAGS.num_shards):
-            path = os.path.join(FLAGS.output_directory, f"shard_{i}.txt")
-            output_files.append(stack.enter_context(open(path, "w")))
+    # Process files in parallel
+    with multiprocessing.Pool(num_jobs) as pool:
+        results = pool.map(process_file, input_files)
 
-        # Write documents to disk.
-        total_files = 0
-        total_documents = 0
-        for documents in pool.imap_unordered(process_file, input_filenames):
-            for document in documents:
-                output_file = output_files[total_documents % FLAGS.num_shards]
-                for sentence in document:
-                    output_file.write(sentence + "\n")
-                # Blank newline marks a new document.
-                output_file.write("\n")
-                total_documents += 1
-            total_files += 1
-            progbar.update(total_files)
+    # Flatten results and shuffle sentences
+    all_sentences = []
+    for document_sentences in results:
+        for sentences in document_sentences:
+            all_sentences.extend(sentences)
+    random.shuffle(all_sentences)
 
-    print("Done.")
-    print(f"Read {total_files} files.")
-    print(f"Processed {total_documents} documents.")
+    # Write to sharded output files
+    num_shards = FLAGS.num_shards
+    shard_size = (len(all_sentences) + num_shards - 1) // num_shards
+
+    for shard_id in range(num_shards):
+        start = shard_id * shard_size
+        end = start + shard_size
+        shard_sentences = all_sentences[start:end]
+
+        output_path = os.path.join(
+            FLAGS.output_directory, f"sentences_{shard_id:05d}.txt"
+        )
+        with open(output_path, "w") as f:
+            for sentence in shard_sentences:
+                f.write(sentence + "\n")
+            # Add empty line between documents (though we've already flattened)
+            f.write("\n")
 
 
 if __name__ == "__main__":
