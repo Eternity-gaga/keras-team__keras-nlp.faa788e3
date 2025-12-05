@@ -148,9 +148,6 @@ class MLMHead(keras.layers.Layer):
             kernel_initializer=self.kernel_initializer,
             bias_initializer=self.bias_initializer,
         )
-        self._layer_norm = keras.layers.LayerNormalization(
-            epsilon=self.layer_norm_epsilon,
-        )
         if self.embedding_weights is None:
             self._kernel = self.add_weight(
                 name="output_kernel",
