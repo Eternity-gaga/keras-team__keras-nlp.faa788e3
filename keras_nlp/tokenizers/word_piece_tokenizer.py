@@ -349,7 +349,7 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         """Get the tokenizer vocabulary as a list of strings tokens."""
         return self.vocabulary
 
-    def vocabulary_size(self) -> int:
+    def vocabulary_size(self) ->int:
         """Get the size of the tokenizer vocabulary."""
         return len(self.vocabulary)
 
