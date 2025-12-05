@@ -120,11 +120,6 @@ class RandomDeletion(keras.layers.Layer):
             kwargs["dtype"] = tf.int32
         else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
-                raise ValueError(
-                    "Output dtype must be one of `'string'`, `'int32'`, and "
-                    f"`'int64'`. Received: dtype={dtype}"
-                )
 
         super().__init__(name=name, **kwargs)
         self.rate = rate
@@ -138,18 +133,6 @@ class RandomDeletion(keras.layers.Layer):
             raise ValueError(
                 "max_deletions must be non-negative."
                 f"Received max_deletions={max_deletions}."
-            )
-
-        if self.rate > 1 or self.rate < 0:
-            raise ValueError(
-                "Rate must be between 0 and 1 (both inclusive)."
-                f"Received: rate={rate}"
-            )
-
-        if [self.skip_list, self.skip_fn, self.skip_py_fn].count(None) < 2:
-            raise ValueError(
-                "Exactly one of `skip_list`, `skip_fn`, `skip_py_fn` must be "
-                "provided."
             )
 
         if self.skip_list:
