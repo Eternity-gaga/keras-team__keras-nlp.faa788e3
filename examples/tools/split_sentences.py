@@ -125,9 +125,6 @@ def main(_):
     nltk.download("punkt")
     print(f"Reading input data from {FLAGS.input_files}")
     input_filenames = list_filenames_for_arg(FLAGS.input_files)
-    if not input_filenames:
-        print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
 
     # Randomize files so we aren't processing input directories sequentially.
     rng = random.Random(FLAGS.random_seed)
