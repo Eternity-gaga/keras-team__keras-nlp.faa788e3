@@ -128,12 +128,9 @@ class RandomSwap(keras.layers.Layer):
                 )
 
         super().__init__(name=name, **kwargs)
-        self.rate = rate
         self.max_swaps = max_swaps
         self.seed = random.randint(1, 1e9) if seed is None else seed
         self._generator = tf.random.Generator.from_seed(self.seed)
-        self.skip_list = skip_list
-        self.skip_fn = skip_fn
         self.skip_py_fn = skip_py_fn
         if self.max_swaps is not None and self.max_swaps < 0:
             raise ValueError(
