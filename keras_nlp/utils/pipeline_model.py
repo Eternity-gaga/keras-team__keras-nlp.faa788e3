@@ -150,7 +150,6 @@ class PipelineModel(keras.Model):
 
     def preprocess_samples(self, x, y=None, sample_weight=None):
         """An overridable function which preprocesses entire samples."""
-        x = self.preprocess_features(x)
         if y is not None:
             y = self.preprocess_labels(y)
         return pack_x_y_sample_weight(x, y, sample_weight)
