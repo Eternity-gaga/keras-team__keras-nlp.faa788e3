@@ -150,12 +150,12 @@ class RougeBase(keras.metrics.Metric):
                 return inputs
             elif inputs.shape.rank == 2:
                 if inputs.shape[1] != 1:
+                    return tf.squeeze(inputs, axis=1)
+                else:
                     raise ValueError(
                         f"{tensor_name} must be of shape `[batch_size, 1]`. "
                         f"Found shape: {inputs.shape}"
                     )
-                else:
-                    return tf.squeeze(inputs, axis=1)
             else:
                 raise ValueError(
                     f"{tensor_name} must be of rank 0 (scalar input), 1 or 2. "
