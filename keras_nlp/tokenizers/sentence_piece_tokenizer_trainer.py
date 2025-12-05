@@ -98,12 +98,6 @@ def compute_sentence_piece_proto(
             "`pip install sentencepiece`."
         )
 
-    if not isinstance(data, (list, tuple, tf.data.Dataset)):
-        raise ValueError(
-            "The `data` argument must be either `tf.data.Dataset` or `tuple` or `list`. "
-            f"Received: type(data)={type(data)}."
-        )
-
     if model_type not in ["unigram", "bpe", "word", "char"]:
         raise ValueError(
             "The `model_type` argument must be one of `unigram`, `bpe`, `word`"
