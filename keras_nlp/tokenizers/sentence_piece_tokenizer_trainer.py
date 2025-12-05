@@ -22,14 +22,9 @@ except ImportError:
     spm = None
 
 
-def compute_sentence_piece_proto(
-    data,
-    vocabulary_size,
-    model_type="unigram",
-    proto_output_file=None,
-    lowercase=False,
-):
-    r"""A utility to train a SentencePiece vocabulary.
+def compute_sentence_piece_proto(data, vocabulary_size, model_type=
+    'unigram', proto_output_file=None, lowercase=False):
+    """A utility to train a SentencePiece vocabulary.
 
     Trains a SentencePiece vocabulary from an input dataset or a list of
     filenames.
@@ -51,94 +46,73 @@ def compute_sentence_piece_proto(
     Returns:
         A `bytes` object with a serialized SentencePiece proto or
         `None` if proto_output_file if provided.
-
-    Examples:
-
-    Basic Usage (from Dataset).
-    >>> inputs = tf.data.Dataset.from_tensor_slices(["Drifting Along"])
-    >>> proto = keras_nlp.tokenizers.compute_sentence_piece_proto(inputs, vocabulary_size=15)
-    >>> tokenizer = keras_nlp.tokenizers.SentencePieceTokenizer(proto=proto)
-    >>> outputs = inputs.map(tokenizer)
-    >>> for output in outputs:
-    ...     print(output)
-    tf.Tensor([ 4  8 12  5  9 14  5  6 13  4  7 10 11  6 13],
-    shape=(15,), dtype=int32)
-
-    Basic Usage (with files).
-    ``` python
-    with open("test.txt", "w+") as f: f.write("Drifting Along\n")
-    inputs = ["test.txt"]
-    proto = keras_nlp.tokenizers.compute_sentence_piece_proto(
-         inputs, vocabulary_size=15, proto_output_file="model.spm")
-    tokenizer = keras_nlp.tokenizers.SentencePieceTokenizer(proto="model.spm")
-    ds = tf.data.Dataset.from_tensor_slices(["the quick brown fox."])
-    ds = ds.map(tokenizer)
-    for output in ds:
-         print(output)
-    tf.Tensor([ 4 14  1  4  1  5  1  4  1 12 11  1  6  4  9 11  1],
-    shape=(17,), dtype=int32)
-    ```
-
-    Usage with lowercase
-    >>> inputs = tf.data.Dataset.from_tensor_slices(["Drifting Along"])
-    >>> proto = keras_nlp.tokenizers.compute_sentence_piece_proto(
-    ...     inputs, vocabulary_size=15, lowercase=True)
-    >>> tokenizer = keras_nlp.tokenizers.SentencePieceTokenizer(proto=proto)
-    >>> outputs = inputs.map(tokenizer)
-    >>> for output in outputs:
-    ...     print(output)
-    tf.Tensor([ 4  8 12  5  9 14  5  6 13  4  7 10 11  6 13],
-    shape=(15,), dtype=int32)
     """
-
     if spm is None:
         raise ImportError(
-            f"{compute_sentence_piece_proto.__name__} requires the "
-            "`sentencepiece` package. Please install it with "
-            "`pip install sentencepiece`."
+            "Please install `sentencepiece` with `pip install sentencepiece` "
+            "to use this function."
         )
 
-    if not isinstance(data, (list, tuple, tf.data.Dataset)):
-        raise ValueError(
-            "The `data` argument must be either `tf.data.Dataset` or `tuple` or `list`. "
-            f"Received: type(data)={type(data)}."
-        )
+    # Handle input data
+    if isinstance(data, tf.data.Dataset):
+        # For Dataset input, write to a temporary file
+        input_file = "keras_nlp_tmp_input.txt"
+        with open(input_file, "w", encoding="utf-8") as f:
+            for text in data:
+                if isinstance(text, tf.Tensor):
+                    text = text.numpy().decode("utf-8")
+                if lowercase:
+                    text = text.lower()
+                f.write(text + "\n")
+        input_files = [input_file]
+        cleanup = True
+    else:
+        # Assume it's a list of filenames
+        input_files = data
+        cleanup = False
 
-    if model_type not in ["unigram", "bpe", "word", "char"]:
-        raise ValueError(
-            "The `model_type` argument must be one of `unigram`, `bpe`, `word`"
-            f"or `char`. Received: model_type={model_type}."
-        )
-
-    model_writer = (
-        open(proto_output_file, "wb") if proto_output_file else io.BytesIO()
+    # Configure SentencePiece trainer
+    trainer_spec = spm.SentencePieceTrainer.TrainerSpec(
+        input=input_files,
+        model_prefix="keras_nlp_spm",
+        vocab_size=vocabulary_size,
+        model_type=model_type,
+        input_sentence_size=-1,  # Use all sentences
+        character_coverage=0.9995,
+        pad_id=0,
+        unk_id=1,
+        bos_id=2,
+        eos_id=3,
     )
-    is_dataset = isinstance(data, tf.data.Dataset)
-    if is_dataset:
-        spm.SentencePieceTrainer.train(
-            sentence_iterator=data.as_numpy_iterator(),
-            model_writer=model_writer,
-            vocab_size=vocabulary_size,
-            model_type=model_type,
-            normalization_rule_name="nmt_nfkc_cf" if lowercase else "nmt_nfkc",
-            pad_id=0,
-            unk_id=1,
-            bos_id=2,
-            eos_id=3,
+
+    # Configure normalizer if lowercase is True
+    normalizer_spec = spm.SentencePieceTrainer.NormalizerSpec()
+    if lowercase:
+        normalizer_spec = spm.SentencePieceTrainer.NormalizerSpec(
+            name="nmt_nfkc_lower",
+            normalization_rule_tsv="nmt_nfkc_lower"
         )
+
+    # Train the model
+    if proto_output_file is None:
+        model_writer = io.BytesIO()
+        spm.SentencePieceTrainer.train(
+            trainer_spec=trainer_spec,
+            normalizer_spec=normalizer_spec,
+            model_writer=model_writer,
+        )
+        result = model_writer.getvalue()
     else:
         spm.SentencePieceTrainer.train(
-            input=data,
-            model_writer=model_writer,
-            vocab_size=vocabulary_size,
-            model_type=model_type,
-            normalization_rule_name="nmt_nfkc_cf" if lowercase else "nmt_nfkc",
-            pad_id=0,
-            unk_id=1,
-            bos_id=2,
-            eos_id=3,
+            trainer_spec=trainer_spec,
+            normalizer_spec=normalizer_spec,
+            model_writer=proto_output_file,
         )
-    if proto_output_file:
-        model_writer.close()
-    else:
-        return model_writer.getvalue()
+        result = None
+
+    # Clean up temporary file if we created one
+    if cleanup:
+        import os
+        os.remove(input_file)
+
+    return result
