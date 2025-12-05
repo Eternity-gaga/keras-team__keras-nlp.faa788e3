@@ -445,6 +445,20 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         return merged_words
 
     def tokenize(self, inputs):
+        """Convert string input to integer tokens using BPE.
+
+        The process involves:
+        1. Splitting strings into raw tokens
+        2. Checking cache for existing tokenizations
+        3. Performing BPE merge on new tokens
+        4. Converting merged tokens to vocabulary IDs
+
+        Args:
+            inputs: A string or list/tensor of strings to tokenize
+
+        Returns:
+            A tensor of token IDs, either ragged or padded based on configuration
+        """
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
 
@@ -452,54 +466,49 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         if scalar_input:
             inputs = tf.expand_dims(inputs, 0)
 
+        # Split strings into tokens
         raw_tokens = split_strings_for_bpe(inputs)
-        token_row_splits = raw_tokens.row_splits
-        flat_tokens = raw_tokens.flat_values
 
-        # Check cache.
-        cache_lookup = self.cache.lookup(flat_tokens)
-        cache_mask = cache_lookup == ""
-
-        has_unseen_words = tf.math.reduce_any(
-            (cache_lookup == "") & (flat_tokens != "")
+        # Lookup cached tokenization results
+        cached_results = self.cache.lookup(raw_tokens.flat_values)
+        cached_results = tf.RaggedTensor.from_row_splits(
+            cached_results, raw_tokens.row_splits
         )
 
-        def process_unseen_tokens():
-            unseen_tokens = tf.boolean_mask(flat_tokens, cache_mask)
-            self._bpe_merge_and_update_cache(unseen_tokens)
-            return self.cache.lookup(flat_tokens)
+        # Find uncached tokens
+        empty_cache_mask = tf.equal(cached_results.flat_values, "")
+        uncached_tokens = tf.boolean_mask(raw_tokens.flat_values, empty_cache_mask)
 
-        # If `has_unseen_words == True`, it means not all tokens are in cache,
-        # we will process the unseen tokens. Otherwise return the cache lookup.
-        tokenized_words = tf.cond(
-            has_unseen_words,
-            process_unseen_tokens,
-            lambda: cache_lookup,
+        # Process uncached tokens
+        if tf.size(uncached_tokens) > 0:
+            tokenized_uncached = self._bpe_merge_and_update_cache(uncached_tokens)
+            # Update cached results with newly processed tokens
+            cached_results_flat = cached_results.flat_values
+            cached_results_flat = tf.tensor_scatter_nd_update(
+                cached_results_flat,
+                tf.expand_dims(tf.where(empty_cache_mask)[:, 0], axis=1),
+                tokenized_uncached,
+            )
+            cached_results = tf.RaggedTensor.from_row_splits(
+                cached_results_flat, raw_tokens.row_splits
+            )
+
+        # Split joined tokens and convert to IDs
+        tokenized = tf.strings.split(cached_results)
+        token_ids = self.token_to_id_map.lookup(tokenized.flat_values)
+        token_ids = tf.RaggedTensor.from_row_splits(
+            token_ids, tokenized.row_splits
         )
 
-        tokens = tf.strings.split(tokenized_words, sep=" ")
-        if self.compute_dtype != tf.string:
-            # Encode merged tokens.
-            tokens = self.token_to_id_map.lookup(tokens)
-
-        # Unflatten to match input.
-        tokens = tf.RaggedTensor.from_row_splits(
-            tokens.flat_values,
-            tf.gather(tokens.row_splits, token_row_splits),
-        )
-
-        # Convert to a dense output if `sequence_length` is set.
+        # Convert to dense if sequence_length is specified
         if self.sequence_length:
-            output_shape = tokens.shape.as_list()
-            output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
+            shape = [None] * (token_ids.shape.rank - 1) + [self.sequence_length]
+            token_ids = token_ids.to_tensor(shape=shape)
 
-        # Convert to a dense output if input in scalar
         if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
-            tf.ensure_shape(tokens, shape=[self.sequence_length])
+            token_ids = tf.squeeze(token_ids, 0)
 
-        return tokens
+        return token_ids
 
     def detokenize(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
