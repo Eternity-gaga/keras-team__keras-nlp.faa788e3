@@ -200,6 +200,28 @@ class TransformerDecoder(keras.layers.Layer):
             rate=self.dropout,
         )
 
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "intermediate_dim": self.intermediate_dim,
+                "num_heads": self.num_heads,
+                "dropout": self.dropout,
+                "activation": keras.activations.serialize(self.activation),
+                "layer_norm_epsilon": self.layer_norm_epsilon,
+                "kernel_initializer": keras.initializers.serialize(
+                    self.kernel_initializer
+                ),
+                "bias_initializer": keras.initializers.serialize(
+                    self.bias_initializer
+                ),
+                "normalize_first": self.normalize_first,
+                "build_input_shape": self._input_shape,
+                "has_cross_attention": self._has_cross_attention,
+            }
+        )
+        return config
+
     def call(
         self,
         decoder_sequence,
@@ -314,25 +336,3 @@ class TransformerDecoder(keras.layers.Layer):
             x = self._feedforward_layernorm(x)
 
         return x
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "intermediate_dim": self.intermediate_dim,
-                "num_heads": self.num_heads,
-                "dropout": self.dropout,
-                "activation": keras.activations.serialize(self.activation),
-                "layer_norm_epsilon": self.layer_norm_epsilon,
-                "kernel_initializer": keras.initializers.serialize(
-                    self.kernel_initializer
-                ),
-                "bias_initializer": keras.initializers.serialize(
-                    self.bias_initializer
-                ),
-                "normalize_first": self.normalize_first,
-                "build_input_shape": self._input_shape,
-                "has_cross_attention": self._has_cross_attention,
-            }
-        )
-        return config
