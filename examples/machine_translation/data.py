@@ -21,15 +21,15 @@ from tensorflow import keras
 
 
 def download_data():
-    text_file = keras.utils.get_file(
-        fname="spa-eng.zip",
-        origin=(
-            "http://storage.googleapis.com/download.tensorflow.org/data/"
-            + "spa-eng.zip"
-        ),
+    """Download English-Spanish translation dataset and return its filepath."""
+    url = "http://storage.googleapis.com/download.tensorflow.org/data/spa-eng.zip"
+    path = keras.utils.get_file(
+        "spa-eng.zip",
+        origin=url,
         extract=True,
     )
-    return pathlib.Path(text_file).parent / "spa-eng" / "spa.txt"
+    path = pathlib.Path(path).parent / "spa-eng" / "spa.txt"
+    return str(path)
 
 
 def read_data(filepath):
