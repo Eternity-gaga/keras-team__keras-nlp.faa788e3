@@ -41,7 +41,17 @@ class PositionalEmbedding(keras.layers.Layer):
         return embedded_tokens + embedded_positions
 
     def compute_mask(self, inputs, mask=None):
-        return tf.math.not_equal(inputs, 0)
+        """Compute a padding mask for the input sequence.
+    
+        Args:
+            inputs: Input tensor of token ids.
+            mask: Previous mask (not used here).
+    
+        Returns:
+            A boolean tensor indicating which positions should be attended to.
+            True for non-padding tokens, False for padding tokens.
+        """
+        return tf.not_equal(inputs, 0)
 
 
 class TranslationModel(keras.Model):
