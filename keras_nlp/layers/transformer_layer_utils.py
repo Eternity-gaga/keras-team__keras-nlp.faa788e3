@@ -55,26 +55,9 @@ def merge_padding_and_attention_mask(
     """
     mask = padding_mask
     if hasattr(inputs, "_keras_mask"):
-        if mask is None:
-            # If no padding mask is explicitly provided, we look for padding
-            # mask from the input data.
-            mask = inputs._keras_mask
-        else:
-            logging.warning(
-                "You are explicitly setting `padding_mask` while the `inputs` "
-                "have built-in mask, so the built-in mask is ignored."
-            )
+        pass
     if mask is not None:
         # Add an axis for broadcasting, the attention mask should be 2D
         # (not including the batch axis).
         mask = tf.cast(mask[:, tf.newaxis, :], dtype=tf.int32)
-    if attention_mask is not None:
-        attention_mask = tf.cast(attention_mask, dtype=tf.int32)
-        if mask is None:
-            return attention_mask
-        else:
-            return tf.minimum(
-                mask[:, tf.newaxis, :],
-                attention_mask,
-            )
     return mask
