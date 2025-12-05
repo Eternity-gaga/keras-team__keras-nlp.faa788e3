@@ -258,9 +258,6 @@ class TransformerDecoder(keras.layers.Layer):
             )
 
         x = decoder_sequence  # Intermediate result.
-
-        # Compute self attention mask.
-        self_attention_mask = compute_causal_mask(decoder_sequence)
         decoder_mask = merge_padding_and_attention_mask(
             decoder_sequence, decoder_padding_mask, decoder_attention_mask
         )
@@ -271,25 +268,12 @@ class TransformerDecoder(keras.layers.Layer):
         residual = x
         if self.normalize_first:
             x = self._self_attention_layernorm(x)
-        x = self._self_attention_layer(
-            query=x,
-            value=x,
-            attention_mask=self_attention_mask,
-        )
         x = self._self_attention_dropout(x)
-        x = x + residual
         if not self.normalize_first:
-            x = self._self_attention_layernorm(x)
+            pass
 
         # Cross attention is optional.
         if self._cross_attention_layer is not None:
-            # Compute cross attention mask.
-            cross_attention_mask = merge_padding_and_attention_mask(
-                encoder_sequence, encoder_padding_mask, encoder_attention_mask
-            )
-
-            # Cross attention block.
-            residual = x
             if self.normalize_first:
                 x = self._cross_attention_layernorm(x)
             x = self._cross_attention_layer(
@@ -306,10 +290,8 @@ class TransformerDecoder(keras.layers.Layer):
         residual = x
         if self.normalize_first:
             x = self._feedforward_layernorm(x)
-        x = self._feedforward_intermediate_dense(x)
         x = self._feedforward_output_dense(x)
         x = self._feedforward_dropout(x)
-        x = x + residual
         if not self.normalize_first:
             x = self._feedforward_layernorm(x)
 
