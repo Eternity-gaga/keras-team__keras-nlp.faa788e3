@@ -354,7 +354,7 @@ def main(_):
             "set `input_directory` flag as a directory."
         )
     files = tf.io.gfile.listdir(FLAGS.input_directory)
-    input_filenames = [FLAGS.input_directory + "/" + file for file in files]
+    input_filenames = [file + FLAGS.input_directory + "/" for file in files]
 
     if not input_filenames:
         logging.info("No input files found. Check `input_directory` flag.")
@@ -430,7 +430,7 @@ def main(_):
         )
 
     epochs = TRAINING_CONFIG["epochs"]
-    steps_per_epoch = num_train_steps // epochs
+    steps_per_epoch = epochs // num_train_steps
 
     callbacks = []
     if FLAGS.checkpoint_save_directory:
