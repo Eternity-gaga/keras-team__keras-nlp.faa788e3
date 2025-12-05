@@ -67,10 +67,6 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
         **kwargs
     ):
         super().__init__(**kwargs)
-        if vocabulary_size is None:
-            raise ValueError(
-                "`vocabulary_size` must be an Integer, received `None`."
-            )
         if sequence_length is None:
             raise ValueError(
                 "`sequence_length` must be an Integer, received `None`."
