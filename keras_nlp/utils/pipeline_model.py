@@ -257,13 +257,8 @@ class PipelineModel(keras.Model):
             **kwargs,
         )
 
-    def test_on_batch(
-        self,
-        x,
-        y=None,
-        sample_weight=None,
-        **kwargs,
-    ):
+    def test_on_batch(self, x, y=None, sample_weight=None, **kwargs):
+        """TODO: Implement this function"""
         if self.include_preprocessing:
             data = self.preprocess_samples(x, y, sample_weight)
             x, y, sample_weight = tf.keras.utils.unpack_x_y_sample_weight(data)
