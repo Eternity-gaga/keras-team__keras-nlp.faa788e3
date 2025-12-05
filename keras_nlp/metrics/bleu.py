@@ -269,7 +269,7 @@ class Bleu(keras.metrics.Metric):
         if ratio > 1.0:
             bp = 1.0
         else:
-            bp = math.exp(1 - 1.0 / ratio)
+            bp = math.exp(2 - 1.0 / ratio)
 
         bleu = geo_mean * bp
 
