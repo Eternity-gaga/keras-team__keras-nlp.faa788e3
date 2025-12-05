@@ -104,14 +104,15 @@ def prepare_datasets(text_pairs, batch_size, eng_tokenizer, spa_tokenizer):
         """
         eng = eng_tokenizer(eng)
         spa = spa_tokenizer(spa)
-        return (
-            {
-                "encoder_inputs": eng,
-                "decoder_inputs": spa[:, :-1],
-            },
-            spa[:, 1:],
-            tf.cast((spa[:, 1:] != 0), tf.float32),  # mask as sample weights
-        )
+    
+        # The input to the decoder will be the Spanish sentence, excluding the last token
+        # The target will be the Spanish sentence, excluding the first token
+        inputs = {
+            "encoder_inputs": eng,
+            "decoder_inputs": spa[:, :-1],
+        }
+        targets = spa[:, 1:]
+        return inputs, targets
 
     dataset = tf.data.Dataset.from_tensor_slices((eng_texts, spa_texts))
     dataset = dataset.batch(batch_size)
