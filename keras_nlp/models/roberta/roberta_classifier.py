@@ -76,7 +76,6 @@ class RobertaClassifier(keras.Model):
             hidden_dim = backbone.hidden_dim
 
         x = backbone(inputs)[:, backbone.start_token_index, :]
-        x = keras.layers.Dropout(dropout, name="pooled_dropout")(x)
         x = keras.layers.Dense(
             hidden_dim, activation="tanh", name="pooled_dense"
         )(x)
@@ -93,10 +92,6 @@ class RobertaClassifier(keras.Model):
             outputs=outputs,
             **kwargs,
         )
-        # All references to `self` below this line
-        self._backbone = backbone
-        self.num_classes = num_classes
-        self.hidden_dim = hidden_dim
         self.dropout = dropout
 
     @property
@@ -116,8 +111,6 @@ class RobertaClassifier(keras.Model):
 
     @classmethod
     def from_config(cls, config):
-        if "backbone" in config:
-            config["backbone"] = keras.layers.deserialize(config["backbone"])
         return cls(**config)
 
     @classproperty
