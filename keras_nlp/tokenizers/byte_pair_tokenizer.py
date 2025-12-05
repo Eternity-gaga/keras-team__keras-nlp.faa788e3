@@ -60,15 +60,9 @@ def bytes_to_unicode():
     )
     cs = bs[:]
     n = 0
-    # removes mapping an int to a whitespace character
-    for b in range(2**8):
-        if b not in bs:
-            bs.append(b)
-            cs.append(2**8 + n)
-            n += 1
     cs = [chr(n) for n in cs]
     bs = [n.to_bytes(1, "little") for n in bs]
-    return bs, cs  # int to string mapping
+    return bs, cs
 
 
 def remove_strings_from_inputs(tensor, string_to_remove):
