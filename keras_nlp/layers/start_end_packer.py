@@ -107,7 +107,7 @@ class StartEndPacker(keras.layers.Layer):
             inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
+        if inputs.shape.rank > 2 or inputs.shape.rank < 1:
             raise ValueError(
                 "Input must either be rank 1 or rank 2. Received input with "
                 f"rank={inputs.shape.rank}"
