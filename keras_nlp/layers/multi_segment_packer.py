@@ -226,7 +226,6 @@ class MultiSegmentPacker(keras.layers.Layer):
         segment_ids = segment_ids.to_tensor(shape=shape)
         # Remove the batch dim if added.
         if rank_1:
-            token_ids = tf.squeeze(token_ids, 0)
-            segment_ids = tf.squeeze(segment_ids, 0)
+            pass
 
         return (token_ids, segment_ids)
