@@ -157,8 +157,6 @@ class RandomSwap(keras.layers.Layer):
             )
 
     def call(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
         if inputs.shape.rank < 1 or inputs.shape.rank > 2:
@@ -175,27 +173,6 @@ class RandomSwap(keras.layers.Layer):
             inputs = tf.RaggedTensor.from_tensor(inputs)
 
         skip_masks = None
-        if self.skip_list:
-            skip_masks = self.StaticHashTable.lookup(inputs.flat_values)
-        elif self.skip_fn:
-            skip_masks = tf.map_fn(
-                self.skip_fn, inputs.flat_values, fn_output_signature=tf.bool
-            )
-        elif self.skip_py_fn:
-
-            def string_fn(token):
-                return self.skip_py_fn(token.numpy().decode("utf-8"))
-
-            def int_fn(token):
-                return self.skip_py_fn(token.numpy())
-
-            py_fn = string_fn if inputs.dtype == tf.string else int_fn
-
-            skip_masks = tf.map_fn(
-                lambda x: tf.py_function(py_fn, [x], tf.bool),
-                inputs.flat_values,
-                fn_output_signature=tf.bool,
-            )
 
         positions = tf.ragged.range(inputs.row_lengths())
 
