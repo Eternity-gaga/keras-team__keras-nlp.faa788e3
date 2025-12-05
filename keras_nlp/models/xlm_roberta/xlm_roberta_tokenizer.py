@@ -107,12 +107,16 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
 
     def get_vocabulary(self):
         """Get the size of the tokenizer vocabulary."""
-        vocabulary = tensor_to_string_list(
-            self._sentence_piece.id_to_string(
-                tf.range(super().vocabulary_size())
-            )
-        )
-        return self._vocabulary_prefix + vocabulary[3:]
+        """TODO: Implement this function"""
+        # Get the special tokens prefix
+        vocab = self._vocabulary_prefix.copy()
+        # Get regular tokens from SentencePiece model (size is vocabulary_size() - 1)
+        regular_tokens = [
+            tensor_to_string_list(self._sentence_piece.id_to_string(i))
+            for i in range(super().vocabulary_size())
+        ]
+        vocab.extend(regular_tokens)
+        return vocab
 
     def id_to_token(self, id):
         """Convert an integer id to a string token."""
