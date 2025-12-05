@@ -236,7 +236,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             kwargs["dtype"] = tf.int32
         else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
+            if dtype != tf.string and not dtype.is_integer:
                 raise ValueError(
                     "Output dtype must be an integer type or a string. "
                     f"Received: `dtype={dtype}`"
@@ -294,7 +294,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Create ranking of merge rules, this is the same as order of merge
         # pairs in `self.merges`.
-        self.merge_ranks_lookup_default = len(self.merges) + 1
+        self.merge_ranks_lookup_default = 1 + len(self.merges)
         self.merge_ranks = create_static_hashtable(
             self.merges,
             list(range(len(self.merges))),
