@@ -132,6 +132,23 @@ def _train_validation_split(arrays, validation_split):
 class PipelineModel(keras.Model):
     """A model which allows automatically applying preprocessing."""
 
+    def train_on_batch(
+        self,
+        x,
+        y=None,
+        sample_weight=None,
+        **kwargs,
+    ):
+        if self.include_preprocessing:
+            data = self.preprocess_samples(x, y, sample_weight)
+            x, y, sample_weight = tf.keras.utils.unpack_x_y_sample_weight(data)
+        return super().train_on_batch(
+            x=x,
+            y=y,
+            sample_weight=sample_weight,
+            **kwargs,
+        )
+
     def __init__(self, *args, include_preprocessing=True, **kwargs):
         # Workaround for https://github.com/keras-team/keras/issues/17270
         # Reset any attempt to overwrite this classes base class to this class
@@ -140,20 +157,68 @@ class PipelineModel(keras.Model):
         super().__init__(*args, **kwargs)
         self.include_preprocessing = include_preprocessing
 
+    def test_on_batch(
+        self,
+        x,
+        y=None,
+        sample_weight=None,
+        **kwargs,
+    ):
+        if self.include_preprocessing:
+            data = self.preprocess_samples(x, y, sample_weight)
+            x, y, sample_weight = tf.keras.utils.unpack_x_y_sample_weight(data)
+        return super().test_on_batch(
+            x=x,
+            y=y,
+            sample_weight=sample_weight,
+            **kwargs,
+        )
+
     def preprocess_features(self, x):
         """An overridable function which preprocesses features."""
         return x
 
+    def evaluate(
+        self,
+        x=None,
+        y=None,
+        batch_size=None,
+        sample_weight=None,
+        **kwargs,
+    ):
+        # During `fit()`, `keras.Model` attempts to cache the validation
+        # dataset and ignores the values for `x`, `y`, and `sample_weight`.
+        # We don't want that behavior here, as the validation dataset still
+        # needs preprocessing.
+        kwargs.pop("_use_cached_eval_dataset", None)
+        x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
+        if self.include_preprocessing:
+            x = x.map(
+                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
+            ).prefetch(tf.data.AUTOTUNE)
+        return super().evaluate(
+            x=x,
+            y=None,
+            batch_size=None,
+            **kwargs,
+        )
+
+    def predict_on_batch(
+        self,
+        x,
+        **kwargs,
+    ):
+        if self.include_preprocessing:
+            data = self.preprocess_samples(x)
+            x, _, _ = tf.keras.utils.unpack_x_y_sample_weight(data)
+        return super().predict_on_batch(
+            x=x,
+            **kwargs,
+        )
+
     def preprocess_labels(self, y):
         """An overridable function which preprocesses labels."""
         return y
-
-    def preprocess_samples(self, x, y=None, sample_weight=None):
-        """An overridable function which preprocesses entire samples."""
-        x = self.preprocess_features(x)
-        if y is not None:
-            y = self.preprocess_labels(y)
-        return pack_x_y_sample_weight(x, y, sample_weight)
 
     # ========================================================================
     # Below are overrides to keras.Model methods to apply the functions above.
@@ -197,30 +262,12 @@ class PipelineModel(keras.Model):
             **kwargs,
         )
 
-    def evaluate(
-        self,
-        x=None,
-        y=None,
-        batch_size=None,
-        sample_weight=None,
-        **kwargs,
-    ):
-        # During `fit()`, `keras.Model` attempts to cache the validation
-        # dataset and ignores the values for `x`, `y`, and `sample_weight`.
-        # We don't want that behavior here, as the validation dataset still
-        # needs preprocessing.
-        kwargs.pop("_use_cached_eval_dataset", None)
-        x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
-        if self.include_preprocessing:
-            x = x.map(
-                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
-            ).prefetch(tf.data.AUTOTUNE)
-        return super().evaluate(
-            x=x,
-            y=None,
-            batch_size=None,
-            **kwargs,
-        )
+    def preprocess_samples(self, x, y=None, sample_weight=None):
+        """An overridable function which preprocesses entire samples."""
+        x = self.preprocess_features(x)
+        if y is not None:
+            y = self.preprocess_labels(y)
+        return pack_x_y_sample_weight(x, y, sample_weight)
 
     def predict(
         self,
@@ -237,52 +284,5 @@ class PipelineModel(keras.Model):
         return super().predict(
             x=x,
             batch_size=None,
-            **kwargs,
-        )
-
-    def train_on_batch(
-        self,
-        x,
-        y=None,
-        sample_weight=None,
-        **kwargs,
-    ):
-        if self.include_preprocessing:
-            data = self.preprocess_samples(x, y, sample_weight)
-            x, y, sample_weight = tf.keras.utils.unpack_x_y_sample_weight(data)
-        return super().train_on_batch(
-            x=x,
-            y=y,
-            sample_weight=sample_weight,
-            **kwargs,
-        )
-
-    def test_on_batch(
-        self,
-        x,
-        y=None,
-        sample_weight=None,
-        **kwargs,
-    ):
-        if self.include_preprocessing:
-            data = self.preprocess_samples(x, y, sample_weight)
-            x, y, sample_weight = tf.keras.utils.unpack_x_y_sample_weight(data)
-        return super().test_on_batch(
-            x=x,
-            y=y,
-            sample_weight=sample_weight,
-            **kwargs,
-        )
-
-    def predict_on_batch(
-        self,
-        x,
-        **kwargs,
-    ):
-        if self.include_preprocessing:
-            data = self.preprocess_samples(x)
-            x, _, _ = tf.keras.utils.unpack_x_y_sample_weight(data)
-        return super().predict_on_batch(
-            x=x,
             **kwargs,
         )
