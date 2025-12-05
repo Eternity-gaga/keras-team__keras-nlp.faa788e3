@@ -634,8 +634,6 @@ def top_k_search(
 
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
-        if from_logits:
-            pred = keras.activations.softmax(pred, axis=-1)
 
         # Filter out top-k tokens.
         top_k_pred, top_k_indices = tf.math.top_k(pred, k=k, sorted=False)
