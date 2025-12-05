@@ -178,42 +178,39 @@ def float_feature(values):
     return tf.train.Feature(float_list=tf.train.FloatList(value=list(values)))
 
 
-def create_training_instances(
-    input_filenames,
-    tokenizer,
-    vocab,
-    max_seq_length,
-    dupe_factor,
-    short_seq_prob,
-    masked_lm_prob,
-    max_predictions_per_seq,
-    rng,
-):
+def create_training_instances(input_filenames, tokenizer, vocab,
+    max_seq_length, dupe_factor, short_seq_prob, masked_lm_prob,
+    max_predictions_per_seq, rng):
     """Create `TrainingInstance`s from raw text."""
-    # Input file format:
-    # (1) One sentence per line. These should ideally be actual sentences, not
-    # entire paragraphs or arbitrary spans of text. (Because we use the
-    # sentence boundaries for the "next sentence prediction" task).
-    # (2) Blank lines between documents. Document boundaries are needed so
-    # that the "next sentence prediction" task doesn't span between documents.
-    dataset = tf.data.TextLineDataset(input_filenames)
-    dataset = dataset.map(
-        lambda x: tokenizer.tokenize(x).flat_values,
-        num_parallel_calls=tf.data.AUTOTUNE,
-    )
-    all_documents = []
-    current_document = []
-    for line in dataset.as_numpy_iterator():
-        if line.size == 0 and current_document:
-            all_documents.append(current_document)
-            current_document = []
-        else:
-            line = [x.decode("utf-8") for x in line]
-            if line:
-                current_document.append(line)
+    all_documents = [[]]
+    
+    # Read input files and split into documents
+    for input_filename in input_filenames:
+        with tf.io.gfile.GFile(input_filename, "r") as reader:
+            while True:
+                line = convert_to_unicode(reader.readline())
+                if not line:
+                    break
+                line = line.strip()
+                
+                # Empty lines separate documents
+                if not line:
+                    all_documents.append([])
+                else:
+                    # Tokenize the line and add to current document
+                    tokens = tokenizer.tokenize(line).numpy()
+                    tokens = [t.decode("utf-8") for t in tokens]
+                    if tokens:
+                        all_documents[-1].append(tokens)
+    
+    # Remove empty documents
+    all_documents = [x for x in all_documents if x]
     rng.shuffle(all_documents)
-
+    
+    vocab_words = vocab
     instances = []
+    
+    # Duplicate the data with different masks and sentence pairs
     for _ in range(dupe_factor):
         for document_index in range(len(all_documents)):
             instances.extend(
@@ -224,10 +221,11 @@ def create_training_instances(
                     short_seq_prob,
                     masked_lm_prob,
                     max_predictions_per_seq,
-                    vocab,
+                    vocab_words,
                     rng,
                 )
             )
+    
     rng.shuffle(instances)
     return instances
 
