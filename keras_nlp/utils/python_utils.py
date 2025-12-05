@@ -32,15 +32,13 @@ def format_docstring(**replacements):
     `@format_docstring(name="foo")` will replace any occurance of `{{name}}` in
     the docstring with the string literal `foo`.
     """
-
-    def decorate(obj):
-        doc = obj.__doc__
-        # We use `str.format()` to replace variables in the docstring, but use
-        # double brackets, e.g. {{var}}, to mark format strings. So we need to
-        # to swap all double and single brackets in the source docstring.
-        doc = "{".join(part.replace("{", "{{") for part in doc.split("{{"))
-        doc = "}".join(part.replace("}", "}}") for part in doc.split("}}"))
-        obj.__doc__ = doc.format(**replacements)
+    def decorator(obj):
+        if obj.__doc__ is None:
+            return obj
+            
+        docstring = obj.__doc__
+        for key, value in replacements.items():
+            docstring = docstring.replace(f"{{{{{key}}}}}", str(value))
+        obj.__doc__ = docstring
         return obj
-
-    return decorate
+    return decorator
