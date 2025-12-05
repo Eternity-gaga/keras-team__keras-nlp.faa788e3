@@ -97,6 +97,40 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
     ```
     """
 
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                # Ideally the model would be saved as a file asset in
+                # the saved model. We have no good way to support this
+                # currently, so we save the model string in the config.
+                "proto": self.proto,
+                "sequence_length": self.sequence_length,
+            }
+        )
+        return config
+
+    def detokenize(self, inputs):
+        return self._sentence_piece.detokenize(inputs)
+
+    def vocabulary_size(self) -> int:
+        """Get the size of the tokenizer vocabulary."""
+        return int(self._sentence_piece.vocab_size().numpy())
+
+    def token_to_id(self, token: str) -> int:
+        """Convert a string token to an integer id."""
+        return int(self._sentence_piece.string_to_id(token).numpy())
+
+    def get_vocabulary(self) -> List[str]:
+        """Get the size of the tokenizer vocabulary."""
+        return tensor_to_string_list(
+            self._sentence_piece.id_to_string(tf.range(self.vocabulary_size()))
+        )
+
+    def id_to_token(self, id: int) -> str:
+        """Convert an integer id to a string token."""
+        return tensor_to_string_list(self._sentence_piece.id_to_string(id))
+
     def __init__(
         self,
         proto,
@@ -151,37 +185,6 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         self.proto = base64.b64encode(proto_bytes).decode("ascii")
         self.sequence_length = sequence_length
 
-    def vocabulary_size(self) -> int:
-        """Get the size of the tokenizer vocabulary."""
-        return int(self._sentence_piece.vocab_size().numpy())
-
-    def get_vocabulary(self) -> List[str]:
-        """Get the size of the tokenizer vocabulary."""
-        return tensor_to_string_list(
-            self._sentence_piece.id_to_string(tf.range(self.vocabulary_size()))
-        )
-
-    def id_to_token(self, id: int) -> str:
-        """Convert an integer id to a string token."""
-        return tensor_to_string_list(self._sentence_piece.id_to_string(id))
-
-    def token_to_id(self, token: str) -> int:
-        """Convert a string token to an integer id."""
-        return int(self._sentence_piece.string_to_id(token).numpy())
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                # Ideally the model would be saved as a file asset in
-                # the saved model. We have no good way to support this
-                # currently, so we save the model string in the config.
-                "proto": self.proto,
-                "sequence_length": self.sequence_length,
-            }
-        )
-        return config
-
     def tokenize(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
@@ -203,6 +206,3 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
             tf.ensure_shape(tokens, shape=[self.sequence_length])
 
         return tokens
-
-    def detokenize(self, inputs):
-        return self._sentence_piece.detokenize(inputs)
