@@ -61,9 +61,6 @@ def convert_checkpoints(preset, num_params):
     extract_dir = EXTRACT_DIR.format(num_params)
     checkpoint_path = os.path.join(extract_dir, "model.ckpt")
     config_path = os.path.join(extract_dir, "hparams.json")
-
-    with open(config_path, "r") as f:
-        cfg = json.load(f)
     print("Config:", cfg)
 
     print("Original weights:")
