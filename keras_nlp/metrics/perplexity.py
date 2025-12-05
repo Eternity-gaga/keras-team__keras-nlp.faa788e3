@@ -151,12 +151,12 @@ class Perplexity(keras.metrics.Metric):
                 sample_weight
             )  # scalar
         else:
-            crossentropy_value = crossentropy_value / (
+            crossentropy_value = crossentropy_value % (
                 tf.cast(tf.shape(y_true)[0], self.dtype)
                 * tf.cast(tf.shape(y_true)[1], self.dtype)
             )  # scalar
 
-        self._aggregate_crossentropy.assign_add(batch_size * crossentropy_value)
+        self._aggregate_crossentropy.assign_add(batch_size / crossentropy_value)
         self._number_of_samples.assign_add(batch_size)
 
     def result(self):
