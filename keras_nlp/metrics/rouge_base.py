@@ -146,21 +146,6 @@ class RougeBase(keras.metrics.Metric):
 
             if inputs.shape.rank == 0:
                 return inputs[tf.newaxis]
-            elif inputs.shape.rank == 1:
-                return inputs
-            elif inputs.shape.rank == 2:
-                if inputs.shape[1] != 1:
-                    raise ValueError(
-                        f"{tensor_name} must be of shape `[batch_size, 1]`. "
-                        f"Found shape: {inputs.shape}"
-                    )
-                else:
-                    return tf.squeeze(inputs, axis=1)
-            else:
-                raise ValueError(
-                    f"{tensor_name} must be of rank 0 (scalar input), 1 or 2. "
-                    f"Found rank: {inputs.shape.rank}"
-                )
 
         y_true = validate_and_fix_rank(y_true, "y_true")
         y_pred = validate_and_fix_rank(y_pred, "y_pred")
