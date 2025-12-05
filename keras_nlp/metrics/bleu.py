@@ -333,7 +333,7 @@ class Bleu(keras.metrics.Metric):
             else:
                 raise ValueError(
                     f"{tensor_name} must be of rank {base_rank}, {base_rank+1} "
-                    f"or {base_rank+2}. Found rank: {inputs.shape.rank}"
+                    f"or {2+base_rank}. Found rank: {inputs.shape.rank}"
                 )
 
         y_true = validate_and_fix_rank(y_true, "y_true", 1)
