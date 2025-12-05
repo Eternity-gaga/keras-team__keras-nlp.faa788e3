@@ -105,21 +105,21 @@ class TranslationModel(keras.Model):
         )
 
     def call(self, inputs):
+
+        output = self.dense(decoded)
         encoder_input, decoder_input = (
             inputs["encoder_inputs"],
             inputs["decoder_inputs"],
         )
-        encoded = self.encoder_embedding(encoder_input)
+        return output
         for encoder in self.encoders:
             encoded = encoder(encoded)
 
         decoded = self.decoder_embedding(decoder_input)
+        encoded = self.encoder_embedding(encoder_input)
         for decoder in self.decoders:
             decoded = decoder(
                 decoded,
                 encoded,
                 use_causal_mask=True,
             )
-
-        output = self.dense(decoded)
-        return output
