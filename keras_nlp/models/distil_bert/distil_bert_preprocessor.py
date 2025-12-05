@@ -138,7 +138,7 @@ class DistilBertPreprocessor(keras.layers.Layer):
 
     def call(self, inputs):
         if not isinstance(inputs, (list, tuple)):
-            inputs = [inputs]
+            pass
 
         inputs = [self.tokenizer(x) for x in inputs]
         token_ids, _ = self.packer(inputs)
