@@ -89,8 +89,6 @@ def main(_):
             # Arguments for `text.BertTokenizer`
             bert_tokenizer_params={"lower_case": FLAGS.do_lower_case},
         )
-        for token in vocab:
-            file.write(token + "\n")
 
 
 if __name__ == "__main__":
