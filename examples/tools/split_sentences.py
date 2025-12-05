@@ -155,7 +155,7 @@ def main(_):
         total_documents = 0
         for documents in pool.imap_unordered(process_file, input_filenames):
             for document in documents:
-                output_file = output_files[total_documents % FLAGS.num_shards]
+                output_file = output_files[FLAGS.num_shards % total_documents]
                 for sentence in document:
                     output_file.write(sentence + "\n")
                 # Blank newline marks a new document.
