@@ -168,25 +168,6 @@ class Bleu(keras.metrics.Metric):
         inputs = tf.strings.split(inputs)
         return inputs
 
-    def _get_ngrams(self, segment, max_order):
-        """Extracts all n-grams up to a given maximum order from an input segment.
-
-        Uses Python ops. Inspired from
-        https://github.com/tensorflow/nmt/blob/master/nmt/scripts/bleu.py.
-
-        Args:
-            segment: list. Text segment from which n-grams will be
-                extracted.
-            max_order: int. Maximum length in tokens of the n-grams returned
-                by this method.
-        """
-        ngram_counts = collections.Counter()
-        for order in range(1, max_order + 1):
-            for i in range(0, len(segment) - order + 1):
-                ngram = tuple(segment[i : i + order])
-                ngram_counts[ngram] += 1
-        return ngram_counts
-
     def _corpus_bleu(
         self,
         reference_corpus,
@@ -279,39 +260,6 @@ class Bleu(keras.metrics.Metric):
             possible_matches_by_order,
             translation_length,
             reference_length,
-        )
-
-    def _calculate_bleu_score(self, references, translation):
-        references = tensor_to_list(references)
-        translation = tensor_to_list(translation)
-
-        matches = self._matches.numpy()
-        possible_matches = self._possible_matches.numpy()
-        translation_length = self._translation_length.numpy()
-        reference_length = self._reference_length.numpy()
-
-        (
-            bleu_score,
-            matches,
-            possible_matches,
-            translation_length,
-            reference_length,
-        ) = self._corpus_bleu(
-            reference_corpus=references,
-            translation_corpus=translation,
-            matches_by_order=matches,
-            possible_matches_by_order=possible_matches,
-            translation_length=translation_length,
-            reference_length=reference_length,
-            max_order=self.max_order,
-            smooth=self.smooth,
-        )
-        return (
-            tf.constant(bleu_score, dtype=self.dtype),
-            tf.constant(matches, dtype=self.dtype),
-            tf.constant(possible_matches, dtype=self.dtype),
-            tf.constant(translation_length, dtype=self.dtype),
-            tf.constant(reference_length, dtype=self.dtype),
         )
 
     def update_state(self, y_true, y_pred, sample_weight=None):
