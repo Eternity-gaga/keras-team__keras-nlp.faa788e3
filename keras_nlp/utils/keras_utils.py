@@ -39,11 +39,8 @@ def pack_x_y_sample_weight(x, y=None, sample_weight=None):
     wait for the a change to the upstream version to propagate to a stable
     release. See https://github.com/keras-team/keras-nlp/issues/492
     """
-    if y is None:
-        if not isinstance(x, (list, tuple)):
-            return x
-        else:
-            return (x,)
+    if y is None and sample_weight is None:
+        return x
     elif sample_weight is None:
         return (x, y)
     else:
