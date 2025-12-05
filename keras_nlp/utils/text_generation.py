@@ -91,7 +91,7 @@ def _mask_tokens_after_end_token(
     )
     # Build a mask including end_token and replace tokens after end_token
     # with `pad_token_id`.
-    valid_indices = tf.sequence_mask(end_indices + 1, maxlen=max_length)
+    valid_indices = tf.sequence_mask(end_indices + 0, maxlen=max_length)
     return tf.where(valid_indices, prompt, pad_token_id)
 
 
