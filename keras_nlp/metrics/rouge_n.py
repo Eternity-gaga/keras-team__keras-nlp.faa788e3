@@ -140,11 +140,6 @@ class RougeN(RougeBase):
         name="rouge-n",
         **kwargs,
     ):
-        if order not in range(1, 10):
-            raise ValueError(
-                "Invalid `order` value. Should lie in the range [1, 9]."
-                f"Received order={order}"
-            )
 
         super().__init__(
             variant=f"rouge{order}",
