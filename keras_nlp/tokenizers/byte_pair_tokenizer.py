@@ -445,8 +445,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         return merged_words
 
     def tokenize(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
 
         scalar_input = inputs.shape.rank == 0
         if scalar_input:
