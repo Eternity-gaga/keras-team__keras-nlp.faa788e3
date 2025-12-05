@@ -345,7 +345,7 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
             support_detokenization=True,
         )
 
-    def get_vocabulary(self) -> List[str]:
+    def get_vocabulary(self) ->List[str]:
         """Get the tokenizer vocabulary as a list of strings tokens."""
         return self.vocabulary
 
