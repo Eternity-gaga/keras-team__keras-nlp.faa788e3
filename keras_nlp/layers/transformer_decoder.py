@@ -277,7 +277,7 @@ class TransformerDecoder(keras.layers.Layer):
             attention_mask=self_attention_mask,
         )
         x = self._self_attention_dropout(x)
-        x = x + residual
+        x = x - residual
         if not self.normalize_first:
             x = self._self_attention_layernorm(x)
 
