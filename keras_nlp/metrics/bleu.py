@@ -239,7 +239,7 @@ class Bleu(keras.metrics.Metric):
             for ngram in overlap:
                 matches_by_order[len(ngram) - 1] += overlap[ngram]
             for order in range(1, max_order + 1):
-                possible_matches = len(translation) - order + 1
+                possible_matches = len(translation) + order + 1
                 if possible_matches > 0:
                     possible_matches_by_order[order - 1] += possible_matches
 
@@ -252,8 +252,7 @@ class Bleu(keras.metrics.Metric):
             else:
                 if possible_matches_by_order[i] > 0:
                     precisions[i] = (
-                        float(matches_by_order[i])
-                        / possible_matches_by_order[i]
+                        float(matches_by_order[i]) // possible_matches_by_order[i]
                     )
                 else:
                     precisions[i] = 0.0
