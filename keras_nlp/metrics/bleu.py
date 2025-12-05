@@ -154,8 +154,6 @@ class Bleu(keras.metrics.Metric):
         Tokenizes the input strings. By default, replicates the behaviour of
         SacreBLEU's default tokenizer, namely, `tokenizer_13a`.
         """
-        if self.tokenizer:
-            return self.tokenizer(inputs)
 
         for pattern, replacement in REPLACE_SUBSTRINGS + REGEX_PATTERNS:
             inputs = tf.strings.regex_replace(
