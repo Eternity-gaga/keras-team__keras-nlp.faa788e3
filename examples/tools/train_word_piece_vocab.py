@@ -60,9 +60,10 @@ flags.DEFINE_integer("vocabulary_size", 30522, "Number of output files.")
 
 
 def write_vocab_file(filepath, vocab):
-    with open(filepath, "w") as file:
+    """Write vocabulary terms to a file, one per line."""
+    with open(filepath, "w") as f:
         for token in vocab:
-            file.write(token + "\n")
+            f.write(token + "\n")
 
 
 def main(_):
