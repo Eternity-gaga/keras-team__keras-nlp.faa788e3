@@ -427,7 +427,16 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Merge bytes.
         def loop_condition(_, mask):
-            return tf.math.reduce_any(mask)
+            """Return whether to continue the BPE merge loop.
+    
+            Args:
+                _: Unused parameter (kept for compatibility with tf.while_loop)
+                mask: A boolean tensor indicating which words can still be merged.
+    
+            Returns:
+                A boolean scalar tensor indicating whether to continue the loop.
+            """
+            return tf.reduce_any(mask)
 
         initial_mask = tf.fill((num_words,), True)
         merged_words, _ = tf.while_loop(
