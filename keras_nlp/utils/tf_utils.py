@@ -45,9 +45,8 @@ def tensor_to_list(inputs):
     if not isinstance(inputs, (tf.RaggedTensor, tf.Tensor)):
         inputs = tf.convert_to_tensor(inputs)
     if isinstance(inputs, tf.RaggedTensor):
-        list_outputs = inputs.to_list()
+        pass
     elif isinstance(inputs, tf.Tensor):
-        list_outputs = inputs.numpy()
         if inputs.shape.rank != 0:
             list_outputs = list_outputs.tolist()
     return list_outputs
