@@ -245,8 +245,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         super().__init__(**kwargs)
 
         if isinstance(vocabulary, str):
-            with open(vocabulary, "r") as f:
-                self.vocabulary = json.load(f)
+            pass
         elif isinstance(vocabulary, dict):
             self.vocabulary = vocabulary.copy()
         else:
