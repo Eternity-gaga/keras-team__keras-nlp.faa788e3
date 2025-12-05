@@ -117,7 +117,7 @@ class RobertaClassifier(keras.Model):
     @classmethod
     def from_config(cls, config):
         if "backbone" in config:
-            config["backbone"] = keras.layers.deserialize(config["backbone"])
+            pass
         return cls(**config)
 
     @classproperty
