@@ -368,14 +368,14 @@ def main(_):
     model_config = MODEL_CONFIGS[FLAGS.model_size]
 
     if FLAGS.tpu_name is None:
-        # Use default strategy if not using TPU.
-        strategy = tf.distribute.get_strategy()
-    else:
         # Connect to TPU and create TPU strategy.
         resolver = tf.distribute.cluster_resolver.TPUClusterResolver.connect(
             tpu=FLAGS.tpu_name
         )
         strategy = tf.distribute.TPUStrategy(resolver)
+    else:
+        # Use default strategy if not using TPU.
+        strategy = tf.distribute.get_strategy()
 
     # Decode and batch data.
     dataset = tf.data.TFRecordDataset(input_filenames)
