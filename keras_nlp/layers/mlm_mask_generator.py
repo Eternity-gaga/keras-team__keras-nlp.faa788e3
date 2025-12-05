@@ -92,49 +92,20 @@ class MLMMaskGenerator(keras.layers.Layer):
     >>> masker(tf.ragged.constant([[1, 2], [1, 2, 3, 4]]))
     """
 
-    def __init__(
-        self,
-        vocabulary_size,
-        mask_selection_rate,
-        mask_token_id,
-        mask_selection_length=None,
-        unselectable_token_ids=[0],
-        mask_token_rate=0.8,
-        random_token_rate=0.1,
-        **kwargs,
-    ):
-        assert_tf_text_installed(self.__class__.__name__)
-
-        super().__init__(**kwargs)
-        self.vocabulary_size = vocabulary_size
-        self.unselectable_token_ids = unselectable_token_ids
-        self.mask_selection_rate = mask_selection_rate
-        self.mask_selection_length = mask_selection_length
-        self.mask_token_rate = mask_token_rate
-        self.random_token_rate = random_token_rate
-
-        if mask_token_id >= vocabulary_size:
-            raise ValueError(
-                f"Mask token id should be in range [0, vocabulary_size - 1], "
-                f"but received mask_token_id={mask_token_id}."
-            )
-        self.mask_token_id = mask_token_id
-
-        max_selections = self.mask_selection_length
-        if max_selections is None:
-            # Set a large number to remove the `max_selections_per_batch` cap.
-            max_selections = 2**31 - 1
-        self._random_selector = tf_text.RandomItemSelector(
-            max_selections_per_batch=max_selections,
-            selection_rate=self.mask_selection_rate,
-            unselectable_ids=self.unselectable_token_ids,
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "vocabulary_size": self.vocabulary_size,
+                "mask_selection_rate": self.mask_selection_rate,
+                "mask_selection_length": self.mask_selection_length,
+                "unselectable_token_ids": self.unselectable_token_ids,
+                "mask_token_id": self.mask_token_id,
+                "mask_token_rate": self.mask_token_rate,
+                "random_token_rate": self.random_token_rate,
+            }
         )
-        self._mask_values_chooser = tf_text.MaskValuesChooser(
-            self.vocabulary_size,
-            self.mask_token_id,
-            mask_token_rate=self.mask_token_rate,
-            random_token_rate=self.random_token_rate,
-        )
+        return config
 
     def call(self, inputs):
         input_is_ragged = isinstance(inputs, tf.RaggedTensor)
@@ -179,17 +150,46 @@ class MLMMaskGenerator(keras.layers.Layer):
             "mask_weights": mask_weights,
         }
 
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "vocabulary_size": self.vocabulary_size,
-                "mask_selection_rate": self.mask_selection_rate,
-                "mask_selection_length": self.mask_selection_length,
-                "unselectable_token_ids": self.unselectable_token_ids,
-                "mask_token_id": self.mask_token_id,
-                "mask_token_rate": self.mask_token_rate,
-                "random_token_rate": self.random_token_rate,
-            }
+    def __init__(
+        self,
+        vocabulary_size,
+        mask_selection_rate,
+        mask_token_id,
+        mask_selection_length=None,
+        unselectable_token_ids=[0],
+        mask_token_rate=0.8,
+        random_token_rate=0.1,
+        **kwargs,
+    ):
+        assert_tf_text_installed(self.__class__.__name__)
+
+        super().__init__(**kwargs)
+        self.vocabulary_size = vocabulary_size
+        self.unselectable_token_ids = unselectable_token_ids
+        self.mask_selection_rate = mask_selection_rate
+        self.mask_selection_length = mask_selection_length
+        self.mask_token_rate = mask_token_rate
+        self.random_token_rate = random_token_rate
+
+        if mask_token_id >= vocabulary_size:
+            raise ValueError(
+                f"Mask token id should be in range [0, vocabulary_size - 1], "
+                f"but received mask_token_id={mask_token_id}."
+            )
+        self.mask_token_id = mask_token_id
+
+        max_selections = self.mask_selection_length
+        if max_selections is None:
+            # Set a large number to remove the `max_selections_per_batch` cap.
+            max_selections = 2**31 - 1
+        self._random_selector = tf_text.RandomItemSelector(
+            max_selections_per_batch=max_selections,
+            selection_rate=self.mask_selection_rate,
+            unselectable_ids=self.unselectable_token_ids,
         )
-        return config
+        self._mask_values_chooser = tf_text.MaskValuesChooser(
+            self.vocabulary_size,
+            self.mask_token_id,
+            mask_token_rate=self.mask_token_rate,
+            random_token_rate=self.random_token_rate,
+        )
