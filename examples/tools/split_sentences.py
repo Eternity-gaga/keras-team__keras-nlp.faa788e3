@@ -114,11 +114,12 @@ def read_file(filename):
 
 def process_file(filename):
     """Read documents from an input file and split into sentences with nltk."""
-    split_documents = []
-    for document in read_file(filename):
-        sentences = nltk.tokenize.sent_tokenize(document)
-        split_documents.append(sentences)
-    return split_documents
+    documents = read_file(filename)
+    processed_documents = []
+    for doc in documents:
+        sentences = nltk.tokenize.sent_tokenize(doc)
+        processed_documents.append(sentences)
+    return processed_documents
 
 
 def main(_):
