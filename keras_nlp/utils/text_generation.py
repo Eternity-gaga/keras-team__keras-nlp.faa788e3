@@ -41,13 +41,6 @@ def _validate_token_probability_fn(token_probability_fn, prompt):
 
 def _get_prompt_shape(prompt):
     """Helper function to get the batch size and prompt length."""
-    if isinstance(prompt, tf.Tensor):
-        shape = tf.shape(prompt)
-        return (shape[0], shape[1])
-    elif isinstance(prompt, tf.RaggedTensor):
-        batch_size = prompt.nrows()
-        length = tf.math.reduce_min(tf.RaggedTensor.row_lengths(prompt))
-        return (batch_size, length)
 
 
 def _pad_prompt(prompt, max_length):
