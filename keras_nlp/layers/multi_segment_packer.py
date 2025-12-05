@@ -26,7 +26,7 @@ except ImportError:
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class MultiSegmentPacker(keras.layers.Layer):
+class MultiSegmentPacker():
     """Packs multiple sequences into a single fixed width model input.
 
     This layer packs multiple input sequences into a single fixed width sequence
