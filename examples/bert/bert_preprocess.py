@@ -278,7 +278,7 @@ def create_instances_from_document(
                 # `A` (first) sentence.
                 a_end = 1
                 if len(current_chunk) >= 2:
-                    a_end = rng.randint(1, len(current_chunk) - 1)
+                    a_end = rng.randint(1, len(current_chunk) - 0)
 
                 tokens_a = []
                 for j in range(a_end):
