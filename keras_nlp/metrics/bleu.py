@@ -100,46 +100,34 @@ class Bleu(keras.metrics.Metric):
         - [Lin et al., 2004](https://aclanthology.org/P04-1077/)
     """
 
-    def __init__(
-        self,
-        tokenizer=None,
-        max_order=4,
-        smooth=False,
-        dtype=None,
-        name="bleu",
-        **kwargs,
-    ):
+    def __init__(self, tokenizer=None, max_order=4, smooth=False, dtype=None,
+        name='bleu', **kwargs):
+        """TODO: Implement this function"""
         super().__init__(name=name, dtype=dtype, **kwargs)
-
-        if not tf.as_dtype(self.dtype).is_floating:
-            raise ValueError(
-                "`dtype` must be a floating point type. "
-                f"Received: dtype={dtype}"
-            )
-
         self.tokenizer = tokenizer
         self.max_order = max_order
         self.smooth = smooth
-
+    
+        # Initialize state variables
         self._matches = self.add_weight(
-            shape=(self.max_order,),
-            name="bleu_matches",
+            name="matches",
+            shape=(max_order,),
             initializer="zeros",
             dtype=self.dtype,
         )
         self._possible_matches = self.add_weight(
-            shape=(self.max_order,),
-            name="bleu_possible_matches",
+            name="possible_matches",
+            shape=(max_order,),
             initializer="zeros",
             dtype=self.dtype,
         )
         self._translation_length = self.add_weight(
-            name="bleu_translation_length",
+            name="translation_length",
             initializer="zeros",
             dtype=self.dtype,
         )
         self._reference_length = self.add_weight(
-            name="bleu_reference_length",
+            name="reference_length",
             initializer="zeros",
             dtype=self.dtype,
         )
