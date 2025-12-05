@@ -28,7 +28,8 @@ from keras_nlp.utils.python_utils import format_docstring
 
 
 def roberta_kernel_initializer(stddev=0.02):
-    return keras.initializers.TruncatedNormal(stddev=stddev)
+    """Returns a truncated normal initializer with the given stddev."""
+    return tf.keras.initializers.TruncatedNormal(stddev=stddev)
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")

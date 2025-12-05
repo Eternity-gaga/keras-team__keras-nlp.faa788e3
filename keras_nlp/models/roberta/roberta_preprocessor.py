@@ -396,11 +396,8 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         token_ids = self._combine_inputs(segments)
         # Pad to dense tensor output.
         shape = tf.cast([-1, self.sequence_length], tf.int64)
-        token_ids = token_ids.to_tensor(
-            shape=shape, default_value=self.pad_value
-        )
         # Remove the batch dim if added.
         if rank_1:
-            token_ids = tf.squeeze(token_ids, 0)
+            pass
 
         return token_ids
