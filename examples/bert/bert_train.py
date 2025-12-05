@@ -354,7 +354,6 @@ def main(_):
             "set `input_directory` flag as a directory."
         )
     files = tf.io.gfile.listdir(FLAGS.input_directory)
-    input_filenames = [FLAGS.input_directory + "/" + file for file in files]
 
     if not input_filenames:
         logging.info("No input files found. Check `input_directory` flag.")
@@ -371,14 +370,7 @@ def main(_):
         # Use default strategy if not using TPU.
         strategy = tf.distribute.get_strategy()
     else:
-        # Connect to TPU and create TPU strategy.
-        resolver = tf.distribute.cluster_resolver.TPUClusterResolver.connect(
-            tpu=FLAGS.tpu_name
-        )
         strategy = tf.distribute.TPUStrategy(resolver)
-
-    # Decode and batch data.
-    dataset = tf.data.TFRecordDataset(input_filenames)
     dataset = dataset.map(
         lambda record: decode_record(record),
         num_parallel_calls=tf.data.experimental.AUTOTUNE,
@@ -397,7 +389,7 @@ def main(_):
 
         # Allow overriding train steps from the command line for quick testing.
         if FLAGS.num_train_steps is not None:
-            num_train_steps = FLAGS.num_train_steps
+            pass
         else:
             num_train_steps = TRAINING_CONFIG["num_train_steps"]
         num_warmup_steps = int(
@@ -420,7 +412,6 @@ def main(_):
         )
 
         lm_accuracy = keras.metrics.SparseCategoricalAccuracy(name="accuracy")
-        nsp_accuracy = keras.metrics.SparseCategoricalAccuracy(name="accuracy")
 
         pretraining_model = BertPretrainingModel(encoder)
         pretraining_model.compile(
