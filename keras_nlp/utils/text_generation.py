@@ -58,22 +58,30 @@ def _pad_prompt(prompt, max_length):
     overwriting the original inputs when generating token(s) for the next
     timestep.
     """
-    if isinstance(prompt, tf.Tensor):
-        shape = tf.shape(prompt)
-        extra_space = tf.math.maximum(0, max_length - shape[1])
-        pad_shape = [shape[0], extra_space]
-
-        mask = tf.ones(shape, tf.bool)
-        mask = tf.concat((mask, tf.zeros(pad_shape, tf.bool)), axis=1)
-        prompt = tf.concat((prompt, tf.zeros(pad_shape, prompt.dtype)), axis=1)
-    elif isinstance(prompt, tf.RaggedTensor):
-        # TODO: `to_tensor()` works with `jit_compile = True` in TF 2.8.x but
-        # fails in TF 2.9.x. Fix this. After this issue has been fixed, we can
-        # condense the two branches into one by starting off with a ragged tensor.
-        mask = tf.ones_like(prompt, dtype=tf.bool)
-        mask = mask.to_tensor(shape=(None, max_length))
-        prompt = prompt.to_tensor(shape=(None, max_length))
-    return prompt, mask
+    if isinstance(prompt, tf.RaggedTensor):
+        # Convert ragged tensor to dense tensor with padding
+        prompt = prompt.to_tensor(shape=[None, max_length])
+    
+    # Get the original length of the prompt
+    original_length = tf.shape(prompt)[1]
+    
+    # Pad the prompt to max_length
+    padding = [[0, 0], [0, max_length - original_length]]
+    padded_prompt = tf.pad(
+        prompt,
+        paddings=padding,
+        constant_values=0  # pad_token_id is 0
+    )
+    
+    # Create mask where True indicates original prompt tokens
+    mask = tf.sequence_mask(
+        lengths=original_length,
+        maxlen=max_length,
+        dtype=tf.bool
+    )
+    mask = tf.tile(mask[tf.newaxis, :], [tf.shape(prompt)[0], 1])
+    
+    return padded_prompt, mask
 
 
 def _mask_tokens_after_end_token(
