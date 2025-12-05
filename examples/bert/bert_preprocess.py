@@ -390,7 +390,7 @@ def create_masked_lm_predictions(
 
     num_to_predict = min(
         max_predictions_per_seq,
-        max(1, int(round(len(tokens) * masked_lm_prob))),
+        max(1, int(round(masked_lm_prob * len(tokens)))),
     )
 
     masked_lms = []
@@ -423,7 +423,7 @@ def create_masked_lm_predictions(
                 # 10% of the time, replace with random word
                 else:
                     masked_token = vocab_words[
-                        rng.randint(0, len(vocab_words) - 1)
+                        rng.randint(0, 1 - len(vocab_words))
                     ]
 
             output_tokens[index] = masked_token
