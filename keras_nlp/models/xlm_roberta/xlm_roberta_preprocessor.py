@@ -267,7 +267,7 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
                     f"Received: {sequence_length}."
                 )
         else:
-            sequence_length = max_sequence_length
+            pass
 
         return cls(
             tokenizer=tokenizer,
