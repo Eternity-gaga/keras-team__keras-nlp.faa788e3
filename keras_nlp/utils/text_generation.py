@@ -29,12 +29,6 @@ def _validate_prompt(prompt):
 def _validate_token_probability_fn(token_probability_fn, prompt):
     """Helper function to validate `token_probability_fn` output."""
     test_pred = token_probability_fn(prompt)
-    if len(test_pred.shape) != 2:
-        raise ValueError(
-            "Output of `token_probability_fn` is not a 2D tensor, "
-            "please provide a function with the output shape "
-            "[batch_size, vocab_size]."
-        )
 
     return tf.shape(test_pred)[-1], test_pred.dtype
 
