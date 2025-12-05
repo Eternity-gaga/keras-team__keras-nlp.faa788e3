@@ -113,37 +113,23 @@ class TransformerEncoder(keras.layers.Layer):
             self._build(self._input_shape)
 
     def _build(self, input_shape):
-        # Create layers based on input shape.
-        self._built = True
-        self._input_shape = input_shape
-        # Infer the dimension of our hidden feature size from the build shape.
+        """Builds the layers for the TransformerEncoder based on the input shape."""
         hidden_dim = input_shape[-1]
-        # Attention head size is `hidden_dim` over the number of heads.
-        key_dim = int(hidden_dim // self.num_heads)
-
-        # Self attention layers.
+    
+        # Self attention components
         self._self_attention_layer = keras.layers.MultiHeadAttention(
             num_heads=self.num_heads,
-            key_dim=key_dim,
+            key_dim=hidden_dim // self.num_heads,
             dropout=self.dropout,
             kernel_initializer=clone_initializer(self.kernel_initializer),
             bias_initializer=clone_initializer(self.bias_initializer),
         )
-        self._self_attention_layer._build_from_signature(
-            query=input_shape,
-            value=input_shape,
-        )
         self._self_attention_layernorm = keras.layers.LayerNormalization(
-            epsilon=self.layer_norm_epsilon,
+            epsilon=self.layer_norm_epsilon
         )
-        self._self_attention_dropout = keras.layers.Dropout(
-            rate=self.dropout,
-        )
-
-        # Feedforward layers.
-        self._feedforward_layernorm = keras.layers.LayerNormalization(
-            epsilon=self.layer_norm_epsilon,
-        )
+        self._self_attention_dropout = keras.layers.Dropout(self.dropout)
+    
+        # Feedforward components
         self._feedforward_intermediate_dense = keras.layers.Dense(
             self.intermediate_dim,
             activation=self.activation,
@@ -155,9 +141,13 @@ class TransformerEncoder(keras.layers.Layer):
             kernel_initializer=clone_initializer(self.kernel_initializer),
             bias_initializer=clone_initializer(self.bias_initializer),
         )
-        self._feedforward_dropout = keras.layers.Dropout(
-            rate=self.dropout,
+        self._feedforward_layernorm = keras.layers.LayerNormalization(
+            epsilon=self.layer_norm_epsilon
         )
+        self._feedforward_dropout = keras.layers.Dropout(self.dropout)
+    
+        self._built = True
+        self._input_shape = input_shape
 
     def call(self, inputs, padding_mask=None, attention_mask=None):
         """Forward pass of the TransformerEncoder.
