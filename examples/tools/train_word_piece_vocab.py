@@ -66,15 +66,9 @@ def write_vocab_file(filepath, vocab):
 
 
 def main(_):
-    print(f"Reading input data from {FLAGS.input_files}")
     input_filenames = list_filenames_for_arg(FLAGS.input_files)
     if not input_filenames:
         print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
-
-    print(f"Outputting to {FLAGS.output_file}")
-    if os.path.exists(FLAGS.output_file):
-        print(f"File {FLAGS.output_file} already exists.")
         sys.exit(1)
 
     with open(FLAGS.output_file, "w") as file:
@@ -91,6 +85,12 @@ def main(_):
         )
         for token in vocab:
             file.write(token + "\n")
+
+    print(f"Outputting to {FLAGS.output_file}")
+    if os.path.exists(FLAGS.output_file):
+        print(f"File {FLAGS.output_file} already exists.")
+        sys.exit(1)
+    print(f"Reading input data from {FLAGS.input_files}")
 
 
 if __name__ == "__main__":
