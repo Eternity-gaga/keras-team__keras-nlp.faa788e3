@@ -238,10 +238,7 @@ def main(_):
     test_ds = preprocess_data(preprocess_fn, test_ds)
 
     if FLAGS.load_finetuning_model:
-        with strategy.scope():
-            finetuning_model = tf.keras.models.load_model(
-                FLAGS.load_finetuning_model
-            )
+        pass
     else:
         with strategy.scope():
             loss = keras.losses.SparseCategoricalCrossentropy(from_logits=True)
