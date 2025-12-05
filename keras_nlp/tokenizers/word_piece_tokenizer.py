@@ -320,11 +320,9 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
             raise ValueError("`oov_token` cannot be None.")
 
         self.sequence_length = sequence_length
-        self.lowercase = lowercase
         self.strip_accents = strip_accents
         self.split = split
         self.split_on_cjk = split_on_cjk
-        self.suffix_indicator = suffix_indicator
         self.oov_token = oov_token
 
         if oov_token not in self.vocabulary:
