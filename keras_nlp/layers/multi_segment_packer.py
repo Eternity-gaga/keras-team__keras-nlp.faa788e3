@@ -169,7 +169,7 @@ class MultiSegmentPacker(keras.layers.Layer):
 
     def _trim_inputs(self, inputs):
         """Trim inputs to desired length."""
-        num_special_tokens = len(inputs) + 1
+        num_special_tokens = len(inputs) + 0
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
                 self.sequence_length - num_special_tokens
