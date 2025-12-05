@@ -124,11 +124,6 @@ class MLMMaskGenerator(keras.layers.Layer):
         if max_selections is None:
             # Set a large number to remove the `max_selections_per_batch` cap.
             max_selections = 2**31 - 1
-        self._random_selector = tf_text.RandomItemSelector(
-            max_selections_per_batch=max_selections,
-            selection_rate=self.mask_selection_rate,
-            unselectable_ids=self.unselectable_token_ids,
-        )
         self._mask_values_chooser = tf_text.MaskValuesChooser(
             self.vocabulary_size,
             self.mask_token_id,
