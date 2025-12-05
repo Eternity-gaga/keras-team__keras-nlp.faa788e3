@@ -169,17 +169,25 @@ class MultiSegmentPacker(keras.layers.Layer):
 
     def _trim_inputs(self, inputs):
         """Trim inputs to desired length."""
-        num_special_tokens = len(inputs) + 1
+        # Calculate the budget after accounting for special tokens.
+        # 1 for start token, len(inputs) for end tokens.
+        budget = self.sequence_length - 1 - len(inputs)
+        if budget < 0:
+            raise ValueError(
+                f"`sequence_length` too short. At least {1 + len(inputs)} "
+                f"is required for {len(inputs)} segments, but "
+                f"sequence_length={self.sequence_length} was given."
+            )
+
         if self.truncate == "round_robin":
-            return tf_text.RoundRobinTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
+            return tf_text.round_robin_truncate(inputs, budget)
         elif self.truncate == "waterfall":
-            return tf_text.WaterfallTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
+            return tf_text.waterfall_truncate(inputs, budget)
         else:
-            raise ValueError("Unsupported truncate: %s" % self.truncate)
+            raise ValueError(
+                f"Unsupported truncate strategy: {self.truncate}. "
+                "Must be 'round_robin' or 'waterfall'."
+            )
 
     def _combine_inputs(self, segments):
         """Combine inputs with start and end values added."""
