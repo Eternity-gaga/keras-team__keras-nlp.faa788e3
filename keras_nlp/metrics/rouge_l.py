@@ -113,22 +113,17 @@ class RougeL(RougeBase):
      0.75
     """
 
-    def __init__(
-        self,
-        use_stemmer=False,
-        dtype=None,
-        name="rouge-l",
-        **kwargs,
-    ):
+    def __init__(self, use_stemmer=False, dtype=None, name='rouge-l', **kwargs):
         super().__init__(
             variant="rougeL",
             use_stemmer=use_stemmer,
             dtype=dtype,
             name=name,
-            **kwargs,
+            **kwargs
         )
 
     def get_config(self):
         config = super().get_config()
+        # Remove the variant parameter as it's constant for this class
         del config["variant"]
         return config
