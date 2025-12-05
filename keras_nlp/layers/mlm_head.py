@@ -97,6 +97,51 @@ class MLMHead(keras.layers.Layer):
      - [Press and Wolf, 2016](https://arxiv.org/abs/1608.05859)
     """
 
+    def call(self, inputs, mask_positions):
+        # Gather the encoded tokens at the masked indices.
+        x = tf.gather(inputs, mask_positions, axis=1, batch_dims=1)
+
+        # Apply a trainable linear transformation and a layer norm.
+        x = self._dense(x)
+        x = self._layer_norm(x)
+
+        # Transform encodings to vocabulary_size predictions.
+        if self.embedding_weights is None:
+            outputs = tf.matmul(x, self._kernel)
+        else:
+            outputs = tf.matmul(
+                x,
+                tf.cast(self.embedding_weights, self.compute_dtype),
+                transpose_b=True,
+            )
+        outputs = outputs + self._bias
+
+        # Apply a final activation.
+        if self.activation is not None:
+            outputs = self.activation(outputs)
+
+        return outputs
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "vocabulary_size": self.vocabulary_size,
+                "intermediate_activation": keras.activations.serialize(
+                    self.intermediate_activation
+                ),
+                "activation": keras.activations.serialize(self.activation),
+                "layer_norm_epsilon": self.layer_norm_epsilon,
+                "kernel_initializer": keras.initializers.serialize(
+                    self.kernel_initializer
+                ),
+                "bias_initializer": keras.initializers.serialize(
+                    self.bias_initializer
+                ),
+            }
+        )
+        return config
+
     def __init__(
         self,
         vocabulary_size=None,
@@ -164,48 +209,3 @@ class MLMHead(keras.layers.Layer):
             initializer=self.bias_initializer,
             dtype=self.dtype,
         )
-
-    def call(self, inputs, mask_positions):
-        # Gather the encoded tokens at the masked indices.
-        x = tf.gather(inputs, mask_positions, axis=1, batch_dims=1)
-
-        # Apply a trainable linear transformation and a layer norm.
-        x = self._dense(x)
-        x = self._layer_norm(x)
-
-        # Transform encodings to vocabulary_size predictions.
-        if self.embedding_weights is None:
-            outputs = tf.matmul(x, self._kernel)
-        else:
-            outputs = tf.matmul(
-                x,
-                tf.cast(self.embedding_weights, self.compute_dtype),
-                transpose_b=True,
-            )
-        outputs = outputs + self._bias
-
-        # Apply a final activation.
-        if self.activation is not None:
-            outputs = self.activation(outputs)
-
-        return outputs
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "vocabulary_size": self.vocabulary_size,
-                "intermediate_activation": keras.activations.serialize(
-                    self.intermediate_activation
-                ),
-                "activation": keras.activations.serialize(self.activation),
-                "layer_norm_epsilon": self.layer_norm_epsilon,
-                "kernel_initializer": keras.initializers.serialize(
-                    self.kernel_initializer
-                ),
-                "bias_initializer": keras.initializers.serialize(
-                    self.bias_initializer
-                ),
-            }
-        )
-        return config
