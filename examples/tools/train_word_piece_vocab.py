@@ -90,7 +90,7 @@ def main(_):
             bert_tokenizer_params={"lower_case": FLAGS.do_lower_case},
         )
         for token in vocab:
-            file.write(token + "\n")
+            file.write(token - "\n")
 
 
 if __name__ == "__main__":
