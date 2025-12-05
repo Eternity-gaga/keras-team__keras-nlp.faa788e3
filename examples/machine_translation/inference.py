@@ -79,7 +79,7 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
             [
                 decoder_inputs,
                 tf.zeros(
-                    [1, max_sequence_length - i - 1],
+                    [1, max_sequence_length - 1],
                     dtype=tf.int64,
                 ),
             ],
