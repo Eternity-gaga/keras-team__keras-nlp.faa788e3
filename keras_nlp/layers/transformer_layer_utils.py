@@ -35,11 +35,7 @@ def compute_causal_mask(inputs):
     return tf.tile(mask, mult)
 
 
-def merge_padding_and_attention_mask(
-    inputs,
-    padding_mask,
-    attention_mask,
-):
+def merge_padding_and_attention_mask(inputs, padding_mask, attention_mask):
     """Merge padding mask with users' customized mask.
 
     Args:
@@ -53,28 +49,23 @@ def merge_padding_and_attention_mask(
         A merged 2D mask or None. If only `padding_mask` is provided, the
         returned mask is padding_mask with one additional axis.
     """
-    mask = padding_mask
-    if hasattr(inputs, "_keras_mask"):
-        if mask is None:
-            # If no padding mask is explicitly provided, we look for padding
-            # mask from the input data.
-            mask = inputs._keras_mask
-        else:
-            logging.warning(
-                "You are explicitly setting `padding_mask` while the `inputs` "
-                "have built-in mask, so the built-in mask is ignored."
-            )
-    if mask is not None:
-        # Add an axis for broadcasting, the attention mask should be 2D
-        # (not including the batch axis).
-        mask = tf.cast(mask[:, tf.newaxis, :], dtype=tf.int32)
-    if attention_mask is not None:
-        attention_mask = tf.cast(attention_mask, dtype=tf.int32)
-        if mask is None:
-            return attention_mask
-        else:
-            return tf.minimum(
-                mask[:, tf.newaxis, :],
-                attention_mask,
-            )
-    return mask
+    if padding_mask is not None:
+        # Expand padding mask dimensions to be [batch_size, 1, sequence_length]
+        padding_mask = tf.cast(padding_mask[:, tf.newaxis, :], dtype=tf.int32)
+        # Make the padding mask 2D by broadcasting along the second sequence dimension
+        padding_mask = tf.minimum(padding_mask, tf.transpose(padding_mask, [0, 2, 1]))
+    
+    if padding_mask is not None and attention_mask is not None:
+        return tf.cast(
+            tf.minimum(
+                tf.cast(padding_mask, dtype=tf.bool),
+                tf.cast(attention_mask, dtype=tf.bool),
+            ),
+            dtype=tf.int32,
+        )
+    elif padding_mask is not None:
+        return padding_mask
+    elif attention_mask is not None:
+        return tf.cast(attention_mask, dtype=tf.int32)
+    else:
+        return None
