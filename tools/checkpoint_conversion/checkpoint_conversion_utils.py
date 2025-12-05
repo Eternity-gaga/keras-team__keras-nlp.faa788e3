@@ -15,8 +15,17 @@ import hashlib
 
 
 def get_md5_checksum(file_path):
+    """Calculate the MD5 checksum of a file.
+    
+    Args:
+        file_path: Path to the file to calculate checksum for.
+    
+    Returns:
+        A string representing the MD5 checksum in hexadecimal format.
+    """
     md5_hash = hashlib.md5()
     with open(file_path, "rb") as f:
-        for byte_block in iter(lambda: f.read(4096), b""):
-            md5_hash.update(byte_block)
+        # Read and update hash in chunks of 4K
+        for chunk in iter(lambda: f.read(4096), b""):
+            md5_hash.update(chunk)
     return md5_hash.hexdigest()
