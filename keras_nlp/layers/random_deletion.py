@@ -162,100 +162,133 @@ class RandomDeletion(keras.layers.Layer):
             )
 
     def call(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
+        """Augments the input by randomly deleting tokens."""
+        if isinstance(inputs, tf.RaggedTensor):
+            return self._process_ragged_inputs(inputs)
+        else:
+            return self._process_dense_inputs(inputs)
 
-        input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
-            raise ValueError(
-                "Input must either be rank 1 or rank 2. Received input with "
-                f"rank={inputs.shape.rank}"
-            )
-        elif inputs.shape.rank == 1:
-            input_is_1d = True
-            # Add a new axis at the beginning.
-            inputs = tf.expand_dims(inputs, axis=0)
-        if isinstance(inputs, tf.Tensor):
-            # Convert to ragged tensor.
-            inputs = tf.RaggedTensor.from_tensor(inputs)
+    def _process_ragged_inputs(self, inputs):
+        """Processes ragged tensor inputs."""
+        # Convert to flat values and row splits
+        flat_values = inputs.flat_values
+        row_splits = inputs.row_splits
 
-        skip_masks = None
-        if self.skip_list:
-            skip_masks = self.StaticHashTable.lookup(inputs.flat_values)
-        elif self.skip_fn:
-            skip_masks = tf.map_fn(
-                self.skip_fn, inputs.flat_values, fn_output_signature=tf.bool
-            )
-        elif self.skip_py_fn:
+        # Process flat values
+        processed_values = self._process_flat_values(flat_values)
 
-            def string_fn(token):
-                return self.skip_py_fn(token.numpy().decode("utf-8"))
-
-            def int_fn(token):
-                return self.skip_py_fn(token.numpy())
-
-            py_fn = string_fn if inputs.dtype == tf.string else int_fn
-
-            skip_masks = tf.map_fn(
-                lambda x: tf.py_function(py_fn, [x], tf.bool),
-                inputs.flat_values,
-                fn_output_signature=tf.bool,
-            )
-
-        positions_flat = tf.range(tf.size(inputs.flat_values))
-        positions = inputs.with_flat_values(positions_flat)
-        if skip_masks is not None:
-            skip_masks = tf.logical_not(skip_masks)
-            skip_masks.set_shape([None])
-            positions = tf.ragged.boolean_mask(
-                positions, inputs.with_flat_values(skip_masks)
-            )
-
-        # Figure out how many we are going to select.
-        token_counts = tf.cast(positions.row_lengths(), "float32")
-        num_to_select = tf.random.stateless_binomial(
-            shape=tf.shape(token_counts),
-            seed=self._generator.make_seeds()[:, 0],
-            counts=token_counts,
-            probs=self.rate,
+        # Reconstruct ragged tensor
+        return tf.RaggedTensor.from_row_splits(
+            processed_values, row_splits, validate=False
         )
-        if self.max_deletions is not None:
-            num_to_select = tf.math.minimum(num_to_select, self.max_deletions)
-        num_to_select = tf.cast(num_to_select, "int64")
 
-        # Shuffle and trim to items that are going to be selected.
-        def _shuffle_and_trim(x):
-            positions, top_n = x
-            shuffled = tf.random.shuffle(positions, seed=self.seed)
-            return shuffled[:top_n]
+    def _process_dense_inputs(self, inputs):
+        """Processes dense tensor inputs."""
+        # Handle rank 1 inputs by adding a batch dimension
+        if inputs.shape.rank == 1:
+            inputs = tf.expand_dims(inputs, 0)
 
-        selected_for_mask = tf.map_fn(
-            _shuffle_and_trim,
-            (positions, num_to_select),
+        # Process each sequence in the batch
+        processed = tf.map_fn(
+            self._process_sequence,
+            inputs,
             fn_output_signature=tf.RaggedTensorSpec(
-                ragged_rank=positions.ragged_rank - 1, dtype=positions.dtype
+                shape=[None], dtype=inputs.dtype
             ),
         )
-        selected_for_mask.flat_values.set_shape([None])
 
-        # Construct the mask which is a boolean RT
-        # Scatter 0's to positions that have been selector for deletion.
-        update_values = tf.zeros_like(selected_for_mask.flat_values, "int32")
-        update_indices = selected_for_mask.flat_values
-        update_indices = tf.expand_dims(update_indices, -1)
-        update_indices = tf.cast(update_indices, "int32")
-        mask_flat = tf.ones_like(inputs.flat_values, dtype="int32")
-        mask_flat = tf.tensor_scatter_nd_update(
-            mask_flat, update_indices, update_values
-        )
-        mask = tf.cast(inputs.with_flat_values(mask_flat), "bool")
+        # Convert back to dense if input was dense
+        if inputs.shape.rank == 2:
+            return processed.to_tensor(default_value="")
+        return processed
 
-        inputs = tf.ragged.boolean_mask(inputs, mask)
+    def _process_sequence(self, sequence):
+        """Processes a single sequence."""
+        # Get mask of tokens to keep
+        keep_mask = self._get_keep_mask(sequence)
 
-        if input_is_1d:
-            inputs = tf.squeeze(inputs, axis=0)
+        # Apply max deletions if specified
+        if self.max_deletions is not None:
+            num_deletions = tf.reduce_sum(tf.cast(~keep_mask, tf.int32))
+            if num_deletions > self.max_deletions:
+                # Find indices to keep and randomly select max_deletions to undo
+                deletion_indices = tf.where(~keep_mask)
+                keep_indices = tf.random.shuffle(deletion_indices)[
+                    : self.max_deletions
+                ]
+                updates = tf.ones(
+                    (tf.shape(keep_indices)[0],), dtype=tf.bool
+                )
+                keep_mask = tf.tensor_scatter_nd_update(
+                    keep_mask, keep_indices, updates
+                )
 
-        return inputs
+        # Filter sequence based on keep mask
+        return tf.boolean_mask(sequence, keep_mask)
+
+    def _get_keep_mask(self, sequence):
+        """Generates a mask indicating which tokens to keep."""
+        # Start with all tokens kept
+        keep_mask = tf.ones_like(sequence, dtype=tf.bool)
+
+        # Generate random values for each token
+        random_values = self._generator.uniform(tf.shape(sequence))
+
+        # Apply rate to get initial deletion candidates
+        delete_candidates = random_values < self.rate
+
+        # Apply skip conditions if specified
+        if self.skip_list is not None:
+            in_skip_list = self.StaticHashTable.lookup(sequence)
+            delete_candidates = tf.logical_and(
+                delete_candidates, ~in_skip_list
+            )
+        elif self.skip_fn is not None:
+            should_skip = self.skip_fn(sequence)
+            delete_candidates = tf.logical_and(
+                delete_candidates, ~should_skip
+            )
+        elif self.skip_py_fn is not None:
+            # Use py_function for python skip function
+            should_skip = tf.map_fn(
+                lambda x: tf.py_function(
+                    self.skip_py_fn, [x], tf.bool
+                ),
+                sequence,
+                fn_output_signature=tf.bool,
+            )
+            delete_candidates = tf.logical_and(
+                delete_candidates, ~should_skip
+            )
+
+        # Update keep mask
+        keep_mask = tf.logical_not(delete_candidates)
+
+        return keep_mask
+
+    def _process_flat_values(self, flat_values):
+        """Processes flat values from a ragged tensor."""
+        # Get mask of tokens to keep
+        keep_mask = self._get_keep_mask(flat_values)
+
+        # Apply max deletions if specified
+        if self.max_deletions is not None:
+            num_deletions = tf.reduce_sum(tf.cast(~keep_mask, tf.int32))
+            if num_deletions > self.max_deletions:
+                # Find indices to keep and randomly select max_deletions to undo
+                deletion_indices = tf.where(~keep_mask)
+                keep_indices = tf.random.shuffle(deletion_indices)[
+                    : self.max_deletions
+                ]
+                updates = tf.ones(
+                    (tf.shape(keep_indices)[0],), dtype=tf.bool
+                )
+                keep_mask = tf.tensor_scatter_nd_update(
+                    keep_mask, keep_indices, updates
+                )
+
+        # Filter sequence based on keep mask
+        return tf.boolean_mask(flat_values, keep_mask)
 
     def get_config(self):
         config = super().get_config()
