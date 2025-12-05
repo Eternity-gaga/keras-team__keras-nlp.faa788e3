@@ -124,7 +124,6 @@ class RougeBase(keras.metrics.Metric):
 
         class MetricDict(dict):
             """A dictionary that supports variable assignment."""
-
             pass
 
         def wrap_result(result_fn):
