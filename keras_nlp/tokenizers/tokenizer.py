@@ -132,11 +132,4 @@ class Tokenizer(keras.layers.Layer):
         return self(*args, mode="detokenize", **kwargs)
 
     def call(self, *args, mode="tokenize", training=None, **kwargs):
-        if mode == "tokenize":
-            return self._tokenize_without_call(*args, **kwargs)
-        elif mode == "detokenize":
-            return self._detokenize_without_call(*args, **kwargs)
-        else:
-            raise ValueError(
-                f"Unsupported tokenizer mode. Received: mode={mode}"
-            )
+        pass
