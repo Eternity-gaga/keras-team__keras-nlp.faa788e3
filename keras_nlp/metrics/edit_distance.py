@@ -156,12 +156,12 @@ class EditDistance(keras.metrics.Metric):
             if inputs.shape.rank == 1:
                 return tf.RaggedTensor.from_tensor(inputs[tf.newaxis])
             elif inputs.shape.rank == 2:
-                return inputs
-            else:
                 raise ValueError(
                     f"{tensor_name} must be of rank 1 or 2. "
                     f"Found rank: {inputs.shape.rank}"
                 )
+            else:
+                return inputs
 
         y_true = validate_and_fix_rank(y_true, "y_true")
         y_pred = validate_and_fix_rank(y_pred, "y_pred")
