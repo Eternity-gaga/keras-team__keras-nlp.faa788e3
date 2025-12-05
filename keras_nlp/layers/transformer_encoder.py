@@ -94,8 +94,6 @@ class TransformerEncoder(keras.layers.Layer):
         name=None,
         **kwargs
     ):
-        # Work around for model saving
-        self._input_shape = kwargs.pop("build_input_shape", None)
 
         super().__init__(name=name, **kwargs)
         self.intermediate_dim = intermediate_dim
@@ -103,11 +101,9 @@ class TransformerEncoder(keras.layers.Layer):
         self.dropout = dropout
         self.activation = keras.activations.get(activation)
         self.layer_norm_epsilon = layer_norm_epsilon
-        self.kernel_initializer = keras.initializers.get(kernel_initializer)
         self.bias_initializer = keras.initializers.get(bias_initializer)
         self.normalize_first = normalize_first
         self._built = False
-        self.supports_masking = True
 
         if self._input_shape is not None:
             self._build(self._input_shape)
