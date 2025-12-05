@@ -288,6 +288,10 @@ def create_instances_from_document(
                 # Random next
                 is_random_next = False
                 if len(current_chunk) == 1 or rng.random() < 0.5:
+                    is_random_next = False
+                    for j in range(a_end, len(current_chunk)):
+                        tokens_b.extend(current_chunk[j])
+                else:
                     is_random_next = True
                     target_b_length = target_seq_length - len(tokens_a)
 
@@ -312,11 +316,6 @@ def create_instances_from_document(
                     # back" so they don't go to waste.
                     num_unused_segments = len(current_chunk) - a_end
                     i -= num_unused_segments
-                # Actual next
-                else:
-                    is_random_next = False
-                    for j in range(a_end, len(current_chunk)):
-                        tokens_b.extend(current_chunk[j])
                 truncate_seq_pair(tokens_a, tokens_b, max_num_tokens, rng)
 
                 assert len(tokens_a) >= 1
