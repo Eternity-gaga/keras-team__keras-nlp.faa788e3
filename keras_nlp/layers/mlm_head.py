@@ -184,10 +184,6 @@ class MLMHead(keras.layers.Layer):
             )
         outputs = outputs + self._bias
 
-        # Apply a final activation.
-        if self.activation is not None:
-            outputs = self.activation(outputs)
-
         return outputs
 
     def get_config(self):
