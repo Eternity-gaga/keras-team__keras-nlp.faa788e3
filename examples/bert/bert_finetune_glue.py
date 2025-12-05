@@ -109,21 +109,64 @@ class BertHyperModel(keras_tuner.HyperModel):
     """Creates a hypermodel to help with the search space for finetuning."""
 
     def build(self, hp):
-        model = keras.models.load_model(FLAGS.saved_model_input, compile=False)
-        finetuning_model = keras_nlp.models.BertClassifier(
-            backbone=model,
-            num_classes=3 if FLAGS.task_name in ("mnli", "ax") else 2,
+        """Build a BERT model for fine-tuning with hyperparameter tuning."""
+        # Load the pretrained BERT model
+        pretrained_model = keras.models.load_model(FLAGS.saved_model_input)
+    
+        # Get the sequence output from BERT
+        sequence_output = pretrained_model(pretrained_model.inputs)["sequence_output"]
+    
+        # Add a classification head with tunable dropout
+        dropout_rate = hp.Float(
+            "dropout_rate",
+            min_value=0.0,
+            max_value=0.5,
+            step=0.1,
+            default=0.1,
         )
-        finetuning_model.compile(
-            optimizer=keras.optimizers.Adam(
-                learning_rate=hp.Choice(
-                    "lr", FINETUNING_CONFIG["learning_rates"]
-                ),
-            ),
-            loss=keras.losses.SparseCategoricalCrossentropy(from_logits=True),
-            metrics=[keras.metrics.SparseCategoricalAccuracy()],
+        x = keras.layers.Dropout(dropout_rate)(sequence_output[:, 0, :])  # Use [CLS] token
+    
+        # Determine number of classes based on task
+        if FLAGS.task_name == "stsb":
+            num_classes = 1  # Regression task
+        elif FLAGS.task_name in ("mnli", "mnli_matched", "mnli_mismatched"):
+            num_classes = 3
+        else:
+            num_classes = 2
+    
+        outputs = keras.layers.Dense(
+            num_classes,
+            activation="softmax" if num_classes > 1 else None,
+            name="classifier",
+        )(x)
+    
+        # Create the fine-tuning model
+        model = keras.Model(pretrained_model.inputs, outputs)
+    
+        # Set tunable learning rate
+        learning_rate = hp.Float(
+            "lr",
+            min_value=1e-6,
+            max_value=1e-4,
+            sampling="log",
+            default=2e-5,
         )
-        return finetuning_model
+    
+        # Compile the model
+        if FLAGS.task_name == "stsb":
+            loss = keras.losses.MeanSquaredError()
+            metrics = [keras.metrics.MeanSquaredError()]
+        else:
+            loss = keras.losses.SparseCategoricalCrossentropy(from_logits=num_classes == 1)
+            metrics = [keras.metrics.SparseCategoricalAccuracy()]
+    
+        model.compile(
+            optimizer=keras.optimizers.Adam(learning_rate),
+            loss=loss,
+            metrics=metrics,
+        )
+    
+        return model
 
 
 def main(_):
