@@ -328,56 +328,67 @@ def beam_search(
     )
 
     def one_step(beams, beams_prob, length):
-        truncated_beams = beams[..., :length]
-
-        flattened_beams = tf.reshape(
-            truncated_beams, shape=[batch_size * num_beams, -1]
-        )
-        preds = token_probability_fn(flattened_beams)
+        """Perform one step of beam search."""
+        batch_size = tf.shape(beams)[0]
+        num_beams = tf.shape(beams)[1]
+    
+        # Flatten beams for processing
+        flat_beams = tf.reshape(beams, [batch_size * num_beams, -1])
+    
+        # Get predictions for all beams
+        pred = token_probability_fn(flat_beams[:, :length])
         if from_logits:
-            preds = keras.activations.softmax(preds, axis=-1)
-        # Reshape `preds` to shape `(batch_size, num_beams * vocab_size)`.
-        preds = tf.reshape(preds, shape=[batch_size, -1])
-
-        probs = tf.math.log(preds) + tf.repeat(
-            beams_prob, repeats=vocab_size, axis=1
+            pred = keras.activations.softmax(pred, axis=-1)
+    
+        # Calculate log probabilities
+        log_pred = tf.math.log(pred)
+        log_pred = tf.reshape(log_pred, [batch_size, num_beams, -1])
+    
+        # Combine with existing beam probabilities
+        combined_probs = beams_prob[..., tf.newaxis] + log_pred
+    
+        # Reshape to get top candidates across all beams
+        combined_probs_flat = tf.reshape(combined_probs, [batch_size, -1])
+    
+        # Get top k candidates (k = num_beams)
+        top_probs, top_indices = tf.math.top_k(combined_probs_flat, k=num_beams)
+    
+        # Calculate which beam and token each top candidate came from
+        beam_indices = top_indices // vocab_size
+        token_indices = top_indices % vocab_size
+    
+        # Gather the corresponding beams
+        batch_indices = tf.tile(
+            tf.range(batch_size)[:, tf.newaxis], [1, num_beams]
         )
-
-        candidate_prob, candidate_indexes = tf.math.top_k(
-            probs, k=num_beams, sorted=False
+        gather_indices = tf.stack([batch_indices, beam_indices], axis=-1)
+        new_beams = tf.gather_nd(beams, gather_indices)
+    
+        # Update beams with new tokens
+        token_indices = tf.cast(token_indices, dtype=beams.dtype)
+        update_indices = tf.stack(
+            [
+                tf.repeat(tf.range(batch_size), num_beams),
+                tf.tile(tf.range(num_beams), [batch_size]),
+                tf.repeat(length, batch_size * num_beams),
+            ],
+            axis=1,
         )
-        candidate_beam_indexes = candidate_indexes // vocab_size
-        next_token = candidate_indexes % vocab_size
-
-        beams = tf.gather(beams, candidate_beam_indexes, axis=1, batch_dims=1)
-
-        # Build a new column of updates to scatter into the beam tensor.
-        next_token = tf.where(
-            condition=mask[..., length, tf.newaxis],
-            x=beams[..., length],
-            y=next_token,
+        new_beams = tf.tensor_scatter_nd_update(
+            new_beams, update_indices, tf.reshape(token_indices, [-1])
         )
-        next_token = tf.reshape(next_token, shape=[-1])
-
-        # Generate `(batch_index, beam_index)` tuples for each beam.
-        beam_indices = tf.where(tf.ones((batch_size, num_beams), tf.bool))
-        beam_indices = tf.cast(beam_indices, dtype=length.dtype)
-        # Build a tensor of repeated `length` values.
-        length_indices = tf.fill((batch_size * num_beams, 1), length)
-        # Concatenate to a triplet of `(batch_index, beam_index, length)`.
-        indices = tf.concat([beam_indices, length_indices], axis=-1)
-
-        # Update `beams[:, :, length]` with `next_token`.
-        beams = tf.tensor_scatter_nd_update(
-            tensor=beams,
-            indices=indices,
-            updates=next_token,
+    
+        # Update mask for the new tokens
+        mask = tf.reshape(mask, [batch_size, num_beams, -1])
+        new_mask = tf.gather_nd(mask, gather_indices)
+        token_mask = tf.gather_nd(new_mask, update_indices[:, :2])
+        new_beams = tf.where(
+            tf.tile(token_mask[:, tf.newaxis], [1, tf.shape(new_beams)[1]]),
+            new_beams,
+            new_beams,
         )
-
-        beams_prob = candidate_prob
-        length = tf.add(length, 1)
-
-        return beams, beams_prob, length
+    
+        return new_beams, top_probs, length + 1
 
     # Run a while loop till text of length `max_length` has been generated.
     beams, beams_prob, length = tf.while_loop(
