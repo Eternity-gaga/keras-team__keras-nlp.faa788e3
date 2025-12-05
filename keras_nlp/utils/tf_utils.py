@@ -42,15 +42,16 @@ def tensor_to_list(inputs):
     Args:
         inputs: Input tensor, or dict/list/tuple of input tensors.
     """
-    if not isinstance(inputs, (tf.RaggedTensor, tf.Tensor)):
-        inputs = tf.convert_to_tensor(inputs)
-    if isinstance(inputs, tf.RaggedTensor):
-        list_outputs = inputs.to_list()
-    elif isinstance(inputs, tf.Tensor):
-        list_outputs = inputs.numpy()
-        if inputs.shape.rank != 0:
-            list_outputs = list_outputs.tolist()
-    return list_outputs
+    if isinstance(inputs, tf.Tensor):
+        return inputs.numpy().tolist()
+    elif isinstance(inputs, np.ndarray):
+        return inputs.tolist()
+    elif isinstance(inputs, dict):
+        return {k: tensor_to_list(v) for k, v in inputs.items()}
+    elif isinstance(inputs, (list, tuple)):
+        return [tensor_to_list(x) for x in inputs]
+    else:
+        return inputs
 
 
 def tensor_to_string_list(inputs):
