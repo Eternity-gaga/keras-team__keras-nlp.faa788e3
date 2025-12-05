@@ -236,26 +236,6 @@ class TransformerDecoder(keras.layers.Layer):
             self._build(decoder_sequence.shape, has_encoder_sequence)
 
         is_cross_attention = self._cross_attention_layer is not None
-        if not is_cross_attention and has_encoder_sequence:
-            raise ValueError(
-                "The number of call arguments to "
-                "`keras_nlp.layers.TransformerDecoder` should not change. "
-                "Use `layer(decoder_sequence, encoder_sequence)` to "
-                "build a layer with cross attention, or "
-                "`layer(decoder_sequence)` to build a layer without. "
-                "This layer has been built without cross attention, but "
-                "you are trying to call it with encoder_sequence."
-            )
-        elif is_cross_attention and not has_encoder_sequence:
-            raise ValueError(
-                "The number of call arguments to "
-                "`keras_nlp.layers.TransformerDecoder` should not change. "
-                "Use `layer(decoder_sequence, encoder_sequence)` to "
-                "build a layer with cross attention, or "
-                "`layer(decoder_sequence)` to build a layer without. "
-                "This layer has been built with cross attention, but "
-                "you did not provide encoder_sequence."
-            )
 
         x = decoder_sequence  # Intermediate result.
 
@@ -299,8 +279,6 @@ class TransformerDecoder(keras.layers.Layer):
             )
             x = self._cross_attention_dropout(x)
             x = x + residual
-            if not self.normalize_first:
-                x = self._cross_attention_layernorm(x)
 
         # Feedforward block.
         residual = x
