@@ -155,48 +155,6 @@ class PipelineModel(keras.Model):
             y = self.preprocess_labels(y)
         return pack_x_y_sample_weight(x, y, sample_weight)
 
-    # ========================================================================
-    # Below are overrides to keras.Model methods to apply the functions above.
-    # ========================================================================
-    def fit(
-        self,
-        x=None,
-        y=None,
-        batch_size=None,
-        sample_weight=None,
-        validation_data=None,
-        validation_split=None,
-        **kwargs,
-    ):
-        if validation_split and validation_data is None:
-            (x, y, sample_weight), validation_data = _train_validation_split(
-                (x, y, sample_weight), validation_split=validation_split
-            )
-
-        x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
-        if self.include_preprocessing:
-            x = x.map(
-                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
-            ).prefetch(tf.data.AUTOTUNE)
-
-        if validation_data is not None:
-            if not isinstance(validation_data, tf.data.Dataset):
-                (vx, vy, vsw) = keras.utils.unpack_x_y_sample_weight(
-                    validation_data
-                )
-                validation_data = _convert_inputs_to_dataset(
-                    vx, vy, vsw, batch_size
-                )
-
-        return super().fit(
-            x=x,
-            y=None,
-            batch_size=None,
-            sample_weight=None,
-            validation_data=validation_data,
-            **kwargs,
-        )
-
     def evaluate(
         self,
         x=None,
@@ -218,24 +176,6 @@ class PipelineModel(keras.Model):
         return super().evaluate(
             x=x,
             y=None,
-            batch_size=None,
-            **kwargs,
-        )
-
-    def predict(
-        self,
-        x=None,
-        batch_size=None,
-        **kwargs,
-    ):
-        x = _convert_inputs_to_dataset(x, None, None, batch_size)
-        if self.include_preprocessing:
-            x = x.map(
-                self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
-            ).prefetch(tf.data.AUTOTUNE)
-
-        return super().predict(
-            x=x,
             batch_size=None,
             **kwargs,
         )
