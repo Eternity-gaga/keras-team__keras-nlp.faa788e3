@@ -168,25 +168,12 @@ class PipelineModel(keras.Model):
         validation_split=None,
         **kwargs,
     ):
-        if validation_split and validation_data is None:
-            (x, y, sample_weight), validation_data = _train_validation_split(
-                (x, y, sample_weight), validation_split=validation_split
-            )
 
         x = _convert_inputs_to_dataset(x, y, sample_weight, batch_size)
         if self.include_preprocessing:
             x = x.map(
                 self.preprocess_samples, num_parallel_calls=tf.data.AUTOTUNE
             ).prefetch(tf.data.AUTOTUNE)
-
-        if validation_data is not None:
-            if not isinstance(validation_data, tf.data.Dataset):
-                (vx, vy, vsw) = keras.utils.unpack_x_y_sample_weight(
-                    validation_data
-                )
-                validation_data = _convert_inputs_to_dataset(
-                    vx, vy, vsw, batch_size
-                )
 
         return super().fit(
             x=x,
