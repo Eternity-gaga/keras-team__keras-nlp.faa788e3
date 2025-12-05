@@ -33,13 +33,20 @@ def download_data():
 
 
 def read_data(filepath):
-    with open(filepath) as f:
-        lines = f.read().split("\n")[:-1]
-        text_pairs = []
-        for line in lines:
-            eng, spa = line.split("\t")
-            spa = "[start] " + spa + " [end]"
-            text_pairs.append((eng, spa))
+    """Read English-Spanish translation pairs from a text file.
+    
+    Args:
+        filepath: Path to the text file containing translation pairs.
+        
+    Returns:
+        A list of tuples (english_text, spanish_text) for each translation pair.
+    """
+    text_pairs = []
+    with open(filepath, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():  # skip empty lines
+                eng, spa = line.strip().split("\t")
+                text_pairs.append((eng, spa))
     return text_pairs
 
 
