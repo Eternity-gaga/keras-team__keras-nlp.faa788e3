@@ -86,97 +86,52 @@ class Perplexity(keras.metrics.Metric):
     <tf.Tensor: shape=(), dtype=float32, numpy=13.1128>
     """
 
-    def __init__(
-        self,
-        from_logits=False,
-        mask_token_id=None,
-        dtype=None,
-        name="perplexity",
-        **kwargs,
-    ):
+    def __init__(self, from_logits=False, mask_token_id=None, dtype=None,
+        name='perplexity', **kwargs):
         super().__init__(name=name, dtype=dtype, **kwargs)
-
-        if not tf.as_dtype(self.dtype).is_floating:
-            raise ValueError(
-                "`dtype` must be a floating point type. "
-                f"Received: dtype={dtype}"
-            )
-
-        self._crossentropy = keras.losses.SparseCategoricalCrossentropy(
-            from_logits=from_logits, reduction="sum"
-        )
-
         self.from_logits = from_logits
         self.mask_token_id = mask_token_id
-
-        self._aggregate_crossentropy = self.add_weight(
-            name="aggregate_crossentropy",
-            initializer="zeros",
-            dtype=self.dtype,
-        )
-        self._number_of_samples = self.add_weight(
-            name="number_of_samples", initializer="zeros", dtype=self.dtype
-        )
+        self.total_loss = self.add_weight(name="total_loss", initializer="zeros")
+        self.total_samples = self.add_weight(name="total_samples", initializer="zeros")
 
     def update_state(self, y_true, y_pred, sample_weight=None):
-        # y_true shape: (batch_size, seq_len)
-        # y_pred shape: (batch_size, seq_len, vocab_size)
-        y_true = tf.cast(y_true, self.dtype)
-        y_pred = tf.cast(y_pred, self.dtype)
+        if self.mask_token_id is not None:
+            mask = tf.cast(tf.not_equal(y_true, self.mask_token_id), self.dtype)
+            if sample_weight is not None:
+                sample_weight = tf.cast(sample_weight, self.dtype)
+                sample_weight = tf.multiply(sample_weight, mask)
+            else:
+                sample_weight = mask
 
+        # Calculate cross entropy loss
+        loss = keras.losses.sparse_categorical_crossentropy(
+            y_true, y_pred, from_logits=self.from_logits
+        )
+        loss = tf.cast(loss, self.dtype)
+
+        # Update state
         if sample_weight is not None:
             sample_weight = tf.cast(sample_weight, self.dtype)
-
-        batch_size = tf.cast(tf.shape(y_true)[0], self.dtype)
-
-        if self.mask_token_id is not None:
-            mask = tf.cast(
-                tf.math.logical_not(tf.equal(y_true, self.mask_token_id)),
-                self.dtype,
-            )
-            if sample_weight is None:
-                sample_weight = mask
-            else:
-                sample_weight = tf.multiply(mask, sample_weight)
-
-        # Calculate the Cross Entropy Loss.
-        crossentropy_value = tf.cast(
-            self._crossentropy(y_true, y_pred, sample_weight=sample_weight),
-            self.dtype,
-        )  # scalar
-
-        # Divide the loss by the number of non-masked tokens
-        if sample_weight is not None:
-            crossentropy_value = crossentropy_value / tf.reduce_sum(
-                sample_weight
-            )  # scalar
+            loss = tf.multiply(loss, sample_weight)
+            num_samples = tf.reduce_sum(sample_weight)
         else:
-            crossentropy_value = crossentropy_value / (
-                tf.cast(tf.shape(y_true)[0], self.dtype)
-                * tf.cast(tf.shape(y_true)[1], self.dtype)
-            )  # scalar
+            num_samples = tf.cast(tf.size(y_true), self.dtype)
 
-        self._aggregate_crossentropy.assign_add(batch_size * crossentropy_value)
-        self._number_of_samples.assign_add(batch_size)
+        self.total_loss.assign_add(tf.reduce_sum(loss))
+        self.total_samples.assign_add(num_samples)
 
     def result(self):
-        if self._number_of_samples == 0:
-            return 0.0
-        perplexity_score = tf.exp(
-            self._aggregate_crossentropy / self._number_of_samples
-        )
-        return perplexity_score
+        avg_loss = self.total_loss / self.total_samples
+        return tf.exp(avg_loss)
 
     def reset_state(self):
-        self._aggregate_crossentropy.assign(0.0)
-        self._number_of_samples.assign(0.0)
+        self.total_loss.assign(0.0)
+        self.total_samples.assign(0.0)
 
     def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "from_logits": self.from_logits,
-                "mask_token_id": self.mask_token_id,
-            }
-        )
-        return config
+        config = {
+            "from_logits": self.from_logits,
+            "mask_token_id": self.mask_token_id,
+        }
+        base_config = super().get_config()
+        return {**base_config, **config}
