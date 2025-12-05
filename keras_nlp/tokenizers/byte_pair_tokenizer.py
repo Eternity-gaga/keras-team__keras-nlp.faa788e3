@@ -326,17 +326,13 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         return self.vocabulary[token]
 
     def get_config(self):
+        """Get the tokenizer configuration."""
         config = super().get_config()
-        config.update(
-            {
-                # Ideally vocabulary and merge list would be saved as plain text
-                # assets in the saved model. We have no good way to support
-                # this currently, so we save the vocabulary in the config.
-                "vocabulary": self.vocabulary,
-                "merges": self.merges,
-                "sequence_length": self.sequence_length,
-            }
-        )
+        config.update({
+            "vocabulary": self.vocabulary,
+            "merges": self.merges,
+            "sequence_length": self.sequence_length,
+        })
         return config
 
     @tf.function
