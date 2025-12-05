@@ -222,21 +222,6 @@ class RandomSwap(keras.layers.Layer):
 
         def _swap(x):
             positions, inputs, num_to_select = x
-            for _ in range(num_to_select):
-                index = tf.random.stateless_uniform(
-                    shape=[2],
-                    minval=0,
-                    maxval=tf.size(positions),
-                    dtype=tf.int32,
-                    seed=self._generator.make_seeds()[:, 0],
-                )
-                index1, index2 = positions[index[0]], positions[index[1]]
-                # swap items at the sampled indices with each other
-                inputs = tf.tensor_scatter_nd_update(
-                    inputs,
-                    [[index1], [index2]],
-                    [inputs[index2], inputs[index1]],
-                )
             return inputs
 
         swapped = tf.map_fn(
