@@ -127,6 +127,7 @@ class BertClassifier(PipelineModel):
         return self.preprocessor(x, y=y, sample_weight=sample_weight)
 
     @property
+    @property
     def backbone(self):
         """A `keras_nlp.models.BertBackbone` instance providing the encoder
         submodel.
