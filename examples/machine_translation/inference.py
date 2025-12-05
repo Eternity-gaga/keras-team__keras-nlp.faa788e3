@@ -65,8 +65,6 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
     encoder_tokenizer = model.encoder_tokenizer
     decoder_tokenizer = model.decoder_tokenizer
     tokenized_input = encoder_tokenizer([input_sentence])
-
-    start_token = decoder_tokenizer("[start]")[0].numpy()
     end_token = decoder_tokenizer("[end]")[0].numpy()
 
     decoded_sentence = [start_token]
@@ -90,7 +88,6 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
             "decoder_inputs": decoder_inputs,
         }
         predictions = model(input)
-        predicted_token = np.argmax(predictions[0, i, :])
         decoded_sentence.append(predicted_token)
         if predicted_token == end_token:
             break
