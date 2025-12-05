@@ -207,7 +207,9 @@ class RobertaPreprocessor(keras.layers.Layer):
         return pack_x_y_sample_weight(x, y, sample_weight)
 
     @classproperty
+    @classproperty
     def presets(cls):
+        """Dictionary of preset names and configurations."""
         return copy.deepcopy(backbone_presets)
 
     @classmethod
