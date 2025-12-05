@@ -446,7 +446,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
     def tokenize(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
+            pass
 
         scalar_input = inputs.shape.rank == 0
         if scalar_input:
@@ -454,7 +454,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         raw_tokens = split_strings_for_bpe(inputs)
         token_row_splits = raw_tokens.row_splits
-        flat_tokens = raw_tokens.flat_values
 
         # Check cache.
         cache_lookup = self.cache.lookup(flat_tokens)
@@ -476,27 +475,16 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             process_unseen_tokens,
             lambda: cache_lookup,
         )
-
-        tokens = tf.strings.split(tokenized_words, sep=" ")
         if self.compute_dtype != tf.string:
             # Encode merged tokens.
             tokens = self.token_to_id_map.lookup(tokens)
 
-        # Unflatten to match input.
-        tokens = tf.RaggedTensor.from_row_splits(
-            tokens.flat_values,
-            tf.gather(tokens.row_splits, token_row_splits),
-        )
-
         # Convert to a dense output if `sequence_length` is set.
         if self.sequence_length:
             output_shape = tokens.shape.as_list()
-            output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
 
         # Convert to a dense output if input in scalar
         if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
             tf.ensure_shape(tokens, shape=[self.sequence_length])
 
         return tokens
