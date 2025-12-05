@@ -113,6 +113,11 @@ def load_data(task_name):
         return (features, label)
 
     if task_name == "ax":
+        train_ds, test_ds, validation_ds = tfds.load(
+            f"glue/{task_name}",
+            split=["train", "test" + test_suffix, "validation" + test_suffix],
+        )
+    else:
         # AX is trained and evaluated on MNLI, and has its own test split.
         train_ds, validation_ds = tfds.load(
             "glue/mnli",
@@ -121,11 +126,6 @@ def load_data(task_name):
         test_ds = tfds.load(
             "glue/ax",
             split="test",
-        )
-    else:
-        train_ds, test_ds, validation_ds = tfds.load(
-            f"glue/{task_name}",
-            split=["train", "test" + test_suffix, "validation" + test_suffix],
         )
 
     # Extract out the index order of test dataset.
