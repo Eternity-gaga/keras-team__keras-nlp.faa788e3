@@ -97,23 +97,6 @@ class DistilBertPreprocessor(keras.layers.Layer):
     ```
     """
 
-    def __init__(
-        self,
-        tokenizer,
-        sequence_length=512,
-        truncate="round_robin",
-        **kwargs,
-    ):
-        super().__init__(**kwargs)
-        self._tokenizer = tokenizer
-        self.packer = MultiSegmentPacker(
-            start_value=self.tokenizer.cls_token_id,
-            end_value=self.tokenizer.sep_token_id,
-            pad_value=self.tokenizer.pad_token_id,
-            truncate=truncate,
-            sequence_length=sequence_length,
-        )
-
     @property
     def tokenizer(self):
         """The `keras_nlp.models.DistilBertTokenizer` used to tokenize strings."""
@@ -129,12 +112,6 @@ class DistilBertPreprocessor(keras.layers.Layer):
             }
         )
         return config
-
-    @classmethod
-    def from_config(cls, config):
-        if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
-        return cls(**config)
 
     def call(self, inputs):
         if not isinstance(inputs, (list, tuple)):
