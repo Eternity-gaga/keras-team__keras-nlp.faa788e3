@@ -91,13 +91,8 @@ WHITESPACE_PUNCTUATION_AND_CJK_REGEX = r"|".join(
 )
 
 
-def pretokenize(
-    text,
-    lowercase=True,
-    strip_accents=True,
-    split=True,
-    split_on_cjk=True,
-):
+def pretokenize(text, lowercase=True, strip_accents=True, split=True,
+    split_on_cjk=True):
     """Helper function that takes in a dataset element and pretokenizes it.
 
     Args:
@@ -119,36 +114,19 @@ def pretokenize(
     Returns:
         A tensor containing the pre-processed and pre-tokenized `text`.
     """
-    # Check for correct types.
-    if text.dtype != tf.string:
-        raise ValueError(
-            "The dataset elements in `data` must have string dtype. "
-            f"Received: {text.dtype}."
-        )
-    # Preprocess, lowercase, strip and split input data.
-    if text.shape.rank == 0:
-        text = tf.expand_dims(text, 0)
-    if split_on_cjk and split:
-        text = tf.strings.regex_replace(text, CJK_REGEX, r" \0 ")
     if lowercase:
         text = tf_text.case_fold_utf8(text)
     if strip_accents:
-        # Normalize unicode to NFD, which splits out accent mark characters.
+        # Normalize to NFD which separates characters and accents, then remove accents
         text = tf_text.normalize_utf8(text, "NFD")
-        # Remove the accent marks.
-        text = tf.strings.regex_replace(text, r"\p{Mn}", "")
+        text = tf.strings.regex_replace(text, r"\p{M}", "")
     if split:
         if split_on_cjk:
-            split_pattern = WHITESPACE_PUNCTUATION_AND_CJK_REGEX
-            keep_split_pattern = PUNCTUATION_AND_CJK_REGEX
+            regex_pattern = WHITESPACE_PUNCTUATION_AND_CJK_REGEX
         else:
-            split_pattern = WHITESPACE_AND_PUNCTUATION_REGEX
-            keep_split_pattern = PUNCTUATION_REGEX
-        text = tf_text.regex_split(
-            text,
-            delim_regex_pattern=split_pattern,
-            keep_delim_regex_pattern=keep_split_pattern,
-        )
+            regex_pattern = WHITESPACE_AND_PUNCTUATION_REGEX
+        # Split on the regex pattern and keep the separator tokens
+        text = tf_text.regex_split(text, regex_pattern, keep_delim_regex_pattern=r".")
     return text
 
 
