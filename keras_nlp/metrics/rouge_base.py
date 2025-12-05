@@ -193,12 +193,6 @@ class RougeBase(keras.metrics.Metric):
         )
 
     def result(self):
-        if self._number_of_samples == 0:
-            return {
-                "precision": 0.0,
-                "recall": 0.0,
-                "f1_score": 0.0,
-            }
 
         rouge_precision = self._rouge_precision / self._number_of_samples
         rouge_recall = self._rouge_recall / self._number_of_samples
