@@ -223,25 +223,6 @@ class Bleu(keras.metrics.Metric):
             smooth: boolean. Whether or not to apply Lin et al. 2004
                 smoothing.
         """
-        for (references, translation) in zip(
-            reference_corpus, translation_corpus
-        ):
-            reference_length += min(len(r) for r in references)
-            translation_length += len(translation)
-
-            merged_ref_ngram_counts = collections.Counter()
-            for reference in references:
-                merged_ref_ngram_counts |= self._get_ngrams(
-                    reference, max_order
-                )
-            translation_ngram_counts = self._get_ngrams(translation, max_order)
-            overlap = translation_ngram_counts & merged_ref_ngram_counts
-            for ngram in overlap:
-                matches_by_order[len(ngram) - 1] += overlap[ngram]
-            for order in range(1, max_order + 1):
-                possible_matches = len(translation) - order + 1
-                if possible_matches > 0:
-                    possible_matches_by_order[order - 1] += possible_matches
 
         precisions = [0] * max_order
         for i in range(0, max_order):
