@@ -172,14 +172,17 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
         return self._tokenizer
 
     def get_config(self):
+        """Returns the config of the preprocessor.
+
+        Returns:
+            A Python dictionary containing the configuration of the preprocessor.
+        """
         config = super().get_config()
-        config.update(
-            {
-                "tokenizer": keras.layers.serialize(self.tokenizer),
-                "sequence_length": self.packer.sequence_length,
-                "truncate": self.packer.truncate,
-            }
-        )
+        config.update({
+            "tokenizer": keras.layers.serialize(self.tokenizer),
+            "sequence_length": self.packer.sequence_length,
+            "truncate": self.packer.truncate,
+        })
         return config
 
     @classmethod
