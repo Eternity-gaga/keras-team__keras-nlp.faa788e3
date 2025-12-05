@@ -103,8 +103,6 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
 
 def main(_):
     loaded_model = keras.models.load_model(FLAGS.saved_model_path)
-
-    decoder_tokenizer = loaded_model.decoder_tokenizer
     vocab = decoder_tokenizer.get_vocabulary()
     index_lookup_table = dict(zip(range(len(vocab)), vocab))
 
