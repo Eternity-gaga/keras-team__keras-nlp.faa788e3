@@ -136,49 +136,6 @@ class MLMMaskGenerator(keras.layers.Layer):
             random_token_rate=self.random_token_rate,
         )
 
-    def call(self, inputs):
-        input_is_ragged = isinstance(inputs, tf.RaggedTensor)
-        input_is_1d = inputs.shape.rank == 1
-        if input_is_1d:
-            # If inputs is of rank 1, we manually add the batch axis.
-            inputs = inputs[tf.newaxis, :]
-        if not input_is_ragged:
-            # `tf_text.mask_language_model` requires a ragged tensor, so
-            # convert dense to ragged.
-            inputs = tf.RaggedTensor.from_tensor(inputs)
-
-        (token_ids, mask_positions, mask_ids,) = tf_text.mask_language_model(
-            inputs,
-            item_selector=self._random_selector,
-            mask_values_chooser=self._mask_values_chooser,
-        )
-
-        if not input_is_ragged:
-            # If we converted the input from dense to ragged, convert back.
-            token_ids = token_ids.to_tensor()
-
-        mask_weights = tf.ones_like(mask_positions, self.compute_dtype)
-        # If mask_selection_length is set, covert to raggeds to dense.
-        if self.mask_selection_length:
-            target_shape = tf.cast([-1, self.mask_selection_length], tf.int64)
-            mask_positions = mask_positions.to_tensor(shape=target_shape)
-            mask_ids = mask_ids.to_tensor(shape=target_shape)
-            mask_weights = mask_weights.to_tensor(shape=target_shape)
-
-        if input_is_1d:
-            # If inputs is 1D, we format the output to be 1D as well.
-            token_ids = tf.squeeze(token_ids, axis=0)
-            mask_positions = tf.squeeze(mask_positions, axis=0)
-            mask_ids = tf.squeeze(mask_ids, axis=0)
-            mask_weights = tf.squeeze(mask_weights, axis=0)
-
-        return {
-            "token_ids": token_ids,
-            "mask_positions": mask_positions,
-            "mask_ids": mask_ids,
-            "mask_weights": mask_weights,
-        }
-
     def get_config(self):
         config = super().get_config()
         config.update(
