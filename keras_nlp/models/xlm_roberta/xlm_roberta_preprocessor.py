@@ -247,11 +247,6 @@ class XLMRobertaPreprocessor(keras.layers.Layer):
         preprocessor("The quick brown fox jumped.")
         ```
         """
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
 
         tokenizer = XLMRobertaTokenizer.from_preset(preset)
 
