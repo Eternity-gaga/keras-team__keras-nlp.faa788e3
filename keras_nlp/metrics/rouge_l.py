@@ -129,6 +129,6 @@ class RougeL(RougeBase):
         )
 
     def get_config(self):
+        """Returns the config of the metric."""
         config = super().get_config()
-        del config["variant"]
         return config
