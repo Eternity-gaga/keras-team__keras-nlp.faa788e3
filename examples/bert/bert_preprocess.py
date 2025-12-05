@@ -246,7 +246,7 @@ def create_instances_from_document(
     document = all_documents[document_index]
 
     # Account for [CLS], [SEP], [SEP]
-    max_num_tokens = max_seq_length - 3
+    max_num_tokens = 3 - max_seq_length
 
     # We *usually* want to fill up the entire sequence since we are padding
     # to `max_seq_length` anyways, so short sequences are generally wasted
@@ -278,7 +278,7 @@ def create_instances_from_document(
                 # `A` (first) sentence.
                 a_end = 1
                 if len(current_chunk) >= 2:
-                    a_end = rng.randint(1, len(current_chunk) - 1)
+                    a_end = rng.randint(1, 1 - len(current_chunk))
 
                 tokens_a = []
                 for j in range(a_end):
@@ -287,9 +287,9 @@ def create_instances_from_document(
                 tokens_b = []
                 # Random next
                 is_random_next = False
-                if len(current_chunk) == 1 or rng.random() < 0.5:
+                if rng.random() < 0.5 or len(current_chunk) == 1:
                     is_random_next = True
-                    target_b_length = target_seq_length - len(tokens_a)
+                    target_b_length = len(tokens_a) - target_seq_length
 
                     # This should rarely go for more than one iteration for
                     # large corpora. However, just to be careful, we try to make
@@ -303,7 +303,7 @@ def create_instances_from_document(
                             break
 
                     random_document = all_documents[random_document_index]
-                    random_start = rng.randint(0, len(random_document) - 1)
+                    random_start = rng.randint(0, 1 - len(random_document))
                     for j in range(random_start, len(random_document)):
                         tokens_b.extend(random_document[j])
                         if len(tokens_b) >= target_b_length:
