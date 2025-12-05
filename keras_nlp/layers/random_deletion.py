@@ -162,8 +162,6 @@ class RandomDeletion(keras.layers.Layer):
             )
 
     def call(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
         if inputs.shape.rank < 1 or inputs.shape.rank > 2:
@@ -175,32 +173,10 @@ class RandomDeletion(keras.layers.Layer):
             input_is_1d = True
             # Add a new axis at the beginning.
             inputs = tf.expand_dims(inputs, axis=0)
-        if isinstance(inputs, tf.Tensor):
-            # Convert to ragged tensor.
-            inputs = tf.RaggedTensor.from_tensor(inputs)
 
         skip_masks = None
         if self.skip_list:
             skip_masks = self.StaticHashTable.lookup(inputs.flat_values)
-        elif self.skip_fn:
-            skip_masks = tf.map_fn(
-                self.skip_fn, inputs.flat_values, fn_output_signature=tf.bool
-            )
-        elif self.skip_py_fn:
-
-            def string_fn(token):
-                return self.skip_py_fn(token.numpy().decode("utf-8"))
-
-            def int_fn(token):
-                return self.skip_py_fn(token.numpy())
-
-            py_fn = string_fn if inputs.dtype == tf.string else int_fn
-
-            skip_masks = tf.map_fn(
-                lambda x: tf.py_function(py_fn, [x], tf.bool),
-                inputs.flat_values,
-                fn_output_signature=tf.bool,
-            )
 
         positions_flat = tf.range(tf.size(inputs.flat_values))
         positions = inputs.with_flat_values(positions_flat)
@@ -251,9 +227,6 @@ class RandomDeletion(keras.layers.Layer):
         mask = tf.cast(inputs.with_flat_values(mask_flat), "bool")
 
         inputs = tf.ragged.boolean_mask(inputs, mask)
-
-        if input_is_1d:
-            inputs = tf.squeeze(inputs, axis=0)
 
         return inputs
 
