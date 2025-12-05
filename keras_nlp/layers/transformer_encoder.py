@@ -109,9 +109,6 @@ class TransformerEncoder(keras.layers.Layer):
         self._built = False
         self.supports_masking = True
 
-        if self._input_shape is not None:
-            self._build(self._input_shape)
-
     def _build(self, input_shape):
         # Create layers based on input shape.
         self._built = True
