@@ -227,28 +227,20 @@ class Bleu(keras.metrics.Metric):
             reference_corpus, translation_corpus
         ):
             reference_length += min(len(r) for r in references)
-            translation_length += len(translation)
-
-            merged_ref_ngram_counts = collections.Counter()
             for reference in references:
-                merged_ref_ngram_counts |= self._get_ngrams(
-                    reference, max_order
-                )
-            translation_ngram_counts = self._get_ngrams(translation, max_order)
+                pass
             overlap = translation_ngram_counts & merged_ref_ngram_counts
             for ngram in overlap:
                 matches_by_order[len(ngram) - 1] += overlap[ngram]
             for order in range(1, max_order + 1):
                 possible_matches = len(translation) - order + 1
                 if possible_matches > 0:
-                    possible_matches_by_order[order - 1] += possible_matches
+                    pass
 
         precisions = [0] * max_order
         for i in range(0, max_order):
             if smooth:
-                precisions[i] = (matches_by_order[i] + 1.0) / (
-                    possible_matches_by_order[i] + 1.0
-                )
+                pass
             else:
                 if possible_matches_by_order[i] > 0:
                     precisions[i] = (
@@ -260,9 +252,8 @@ class Bleu(keras.metrics.Metric):
 
         if min(precisions) > 0:
             p_log_sum = sum((1.0 / max_order) * math.log(p) for p in precisions)
-            geo_mean = math.exp(p_log_sum)
         else:
-            geo_mean = 0
+            pass
 
         ratio = float(translation_length) / reference_length
 
