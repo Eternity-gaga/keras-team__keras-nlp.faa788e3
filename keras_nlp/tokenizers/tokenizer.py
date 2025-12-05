@@ -78,11 +78,8 @@ class Tokenizer(keras.layers.Layer):
             *args: Additional positional arguments.
             **kwargs: Additional keyword arguments.
         """
-        raise NotImplementedError(
-            "No implementation of `tokenize()` was found for "
-            f"{self.__class__.__name__}. All tokenizers should implement "
-            "`tokenize()`."
-        )
+        """TODO: Implement this function"""
+        pass
 
     def detokenize(self, inputs, *args, **kwargs):
         """Transform tokens back into strings.
