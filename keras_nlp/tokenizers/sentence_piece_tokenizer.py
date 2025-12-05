@@ -205,4 +205,23 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         return tokens
 
     def detokenize(self, inputs):
-        return self._sentence_piece.detokenize(inputs)
+        """Convert a batch of token ids to a batch of strings.
+
+        Args:
+            inputs: A `tf.Tensor` or `tf.RaggedTensor` of token ids.
+
+        Returns:
+            A `tf.Tensor` of strings.
+        """
+        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
+            inputs = tf.convert_to_tensor(inputs)
+        scalar_input = inputs.shape.rank == 0
+        if scalar_input:
+            inputs = tf.expand_dims(inputs, 0)
+
+        outputs = self._sentence_piece.detokenize(inputs)
+
+        if scalar_input:
+            outputs = tf.squeeze(outputs, 0)
+
+        return outputs
