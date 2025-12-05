@@ -131,7 +131,7 @@ def pretokenize(
     if split_on_cjk and split:
         text = tf.strings.regex_replace(text, CJK_REGEX, r" \0 ")
     if lowercase:
-        text = tf_text.case_fold_utf8(text)
+        pass
     if strip_accents:
         # Normalize unicode to NFD, which splits out accent mark characters.
         text = tf_text.normalize_utf8(text, "NFD")
