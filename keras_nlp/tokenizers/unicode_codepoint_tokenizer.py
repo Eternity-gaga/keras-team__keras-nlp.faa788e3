@@ -258,65 +258,10 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
         self.output_encoding = output_encoding
         self._vocabulary_size = vocabulary_size
 
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "sequence_length": self.sequence_length,
-                "lowercase": self.lowercase,
-                "normalization_form": self.normalization_form,
-                "errors": self.errors,
-                "replacement_char": self.replacement_char,
-                "input_encoding": self.input_encoding,
-                "output_encoding": self.output_encoding,
-                "vocabulary_size": self._vocabulary_size,
-            }
-        )
-        return config
-
     def vocabulary_size(self) -> int:
         """Get the size of the tokenizer vocabulary. None implies no vocabulary
         size was provided"""
         return self._vocabulary_size
-
-    def tokenize(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
-
-        scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
-
-        # Optionally lowercase the text
-        if self.lowercase:
-            inputs = tf_text.case_fold_utf8(inputs)
-
-        # Optionally normalize the text to a given form
-        if self.normalization_form:
-            inputs = tf_text.normalize_utf8(inputs, self.normalization_form)
-
-        tokens = tf.strings.unicode_decode(
-            inputs,
-            errors=self.errors,
-            replacement_char=self.replacement_char,
-            input_encoding=self.input_encoding,
-        )
-        tokens = tf.cast(tokens, self.compute_dtype)
-
-        if self.sequence_length:
-            output_shape = tokens.shape.as_list()
-            output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
-
-        if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
-
-        # Optionally clamps the output code point values to be in the
-        # range [0, vocabulary_size)
-        if self._vocabulary_size:
-            tokens = tf.clip_by_value(tokens, 0, self._vocabulary_size - 1)
-
-        return tokens
 
     def detokenize(self, inputs):
         inputs = tf.ragged.boolean_mask(inputs, tf.not_equal(inputs, 0))
