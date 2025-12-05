@@ -217,7 +217,9 @@ class BertBackbone(keras.Model):
         return cls(**config)
 
     @classproperty
+    @classproperty
     def presets(cls):
+        """Dictionary of preset names and configurations."""
         return copy.deepcopy(backbone_presets)
 
     @classmethod
