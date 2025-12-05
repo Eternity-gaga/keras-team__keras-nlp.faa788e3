@@ -86,36 +86,23 @@ class Perplexity(keras.metrics.Metric):
     <tf.Tensor: shape=(), dtype=float32, numpy=13.1128>
     """
 
-    def __init__(
-        self,
-        from_logits=False,
-        mask_token_id=None,
-        dtype=None,
-        name="perplexity",
-        **kwargs,
-    ):
+    def __init__(self, from_logits=False, mask_token_id=None, dtype=None, name=
+        'perplexity', **kwargs):
         super().__init__(name=name, dtype=dtype, **kwargs)
-
-        if not tf.as_dtype(self.dtype).is_floating:
-            raise ValueError(
-                "`dtype` must be a floating point type. "
-                f"Received: dtype={dtype}"
-            )
-
-        self._crossentropy = keras.losses.SparseCategoricalCrossentropy(
-            from_logits=from_logits, reduction="sum"
-        )
-
         self.from_logits = from_logits
         self.mask_token_id = mask_token_id
-
-        self._aggregate_crossentropy = self.add_weight(
-            name="aggregate_crossentropy",
-            initializer="zeros",
-            dtype=self.dtype,
+    
+        # Initialize state variables
+        self._aggregate_crossentropy = tf.Variable(
+            0.0, dtype=self.dtype or tf.float32, name="aggregate_crossentropy"
         )
-        self._number_of_samples = self.add_weight(
-            name="number_of_samples", initializer="zeros", dtype=self.dtype
+        self._number_of_samples = tf.Variable(
+            0.0, dtype=self.dtype or tf.float32, name="number_of_samples"
+        )
+    
+        # Initialize crossentropy loss function
+        self._crossentropy = keras.losses.SparseCategoricalCrossentropy(
+            from_logits=from_logits, reduction="sum"
         )
 
     def update_state(self, y_true, y_pred, sample_weight=None):
