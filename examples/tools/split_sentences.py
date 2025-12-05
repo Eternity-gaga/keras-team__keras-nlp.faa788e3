@@ -153,16 +153,6 @@ def main(_):
         # Write documents to disk.
         total_files = 0
         total_documents = 0
-        for documents in pool.imap_unordered(process_file, input_filenames):
-            for document in documents:
-                output_file = output_files[total_documents % FLAGS.num_shards]
-                for sentence in document:
-                    output_file.write(sentence + "\n")
-                # Blank newline marks a new document.
-                output_file.write("\n")
-                total_documents += 1
-            total_files += 1
-            progbar.update(total_files)
 
     print("Done.")
     print(f"Read {total_files} files.")
