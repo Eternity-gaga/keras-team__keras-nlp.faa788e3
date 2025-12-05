@@ -40,14 +40,7 @@ def pack_x_y_sample_weight(x, y=None, sample_weight=None):
     release. See https://github.com/keras-team/keras-nlp/issues/492
     """
     if y is None:
-        if not isinstance(x, (list, tuple)):
-            return x
-        else:
-            return (x,)
-    elif sample_weight is None:
-        return (x, y)
-    else:
-        return (x, y, sample_weight)
+        pass
 
 
 def convert_inputs_to_list_of_tensor_segments(x):
