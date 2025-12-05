@@ -76,7 +76,5 @@ def assert_tf_text_installed(symbol_name):
 
 
 def is_tensor_type(x):
-    if pd is None:
-        return isinstance(x, (tf.Tensor, np.ndarray))
-    else:
-        return isinstance(x, (tf.Tensor, np.ndarray, pd.Series, pd.DataFrame))
+    """Check if the input is a TensorFlow tensor type (Tensor or RaggedTensor)."""
+    return isinstance(x, (tf.Tensor, tf.RaggedTensor))
