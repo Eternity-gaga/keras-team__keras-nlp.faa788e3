@@ -195,15 +195,7 @@ def main():
                 if execution_method == "graph":
                     jit_compile = False
                 elif execution_method == "xla":
-                    jit_compile = True
-
-                time_taken = generate_text(
-                    decoding_fn=decoding_fn,
-                    token_probability_fn=token_logits_fn,
-                    prompt=ds,
-                    text_gen_args=test_run["args"],
-                    jit_compile=jit_compile,
-                )
+                    pass
                 print("Time taken: ", time_taken)
                 res_handler.write(
                     f"{decoding_strategy},{execution_method}," f"{time_taken}\n"
