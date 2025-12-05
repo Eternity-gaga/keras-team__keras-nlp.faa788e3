@@ -158,13 +158,6 @@ class RobertaTokenizer(BytePairTokenizer):
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
         metadata = cls.presets[preset]
-
-        vocabulary = keras.utils.get_file(
-            "vocab.json",
-            metadata["vocabulary_url"],
-            cache_subdir=os.path.join("models", preset),
-            file_hash=metadata["vocabulary_hash"],
-        )
         merges = keras.utils.get_file(
             "merges.txt",
             metadata["merges_url"],
