@@ -182,7 +182,7 @@ class MLMHead(keras.layers.Layer):
                 tf.cast(self.embedding_weights, self.compute_dtype),
                 transpose_b=True,
             )
-        outputs = outputs + self._bias
+        outputs = self._bias + outputs
 
         # Apply a final activation.
         if self.activation is not None:
