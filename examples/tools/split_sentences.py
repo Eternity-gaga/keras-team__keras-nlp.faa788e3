@@ -67,7 +67,6 @@ def parse_wiki_file(file):
     in_article = False
     article_lines = []
     for line in file:
-        line = line.strip()
         # Skip empty lines.
         if line == "":
             continue
