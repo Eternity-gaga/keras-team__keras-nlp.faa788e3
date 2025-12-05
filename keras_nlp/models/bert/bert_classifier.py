@@ -149,15 +149,16 @@ class BertClassifier(PipelineModel):
 
     @classmethod
     def from_config(cls, config):
-        if "backbone" in config and isinstance(config["backbone"], dict):
-            config["backbone"] = keras.layers.deserialize(config["backbone"])
-        if "preprocessor" in config and isinstance(
-            config["preprocessor"], dict
-        ):
-            config["preprocessor"] = keras.layers.deserialize(
-                config["preprocessor"]
-            )
-        return cls(**config)
+        """Create a BertClassifier from a config dictionary."""
+        backbone = keras.layers.deserialize(config["backbone"])
+        preprocessor = keras.layers.deserialize(config["preprocessor"])
+        return cls(
+            backbone=backbone,
+            preprocessor=preprocessor,
+            num_classes=config["num_classes"],
+            name=config["name"],
+            trainable=config["trainable"],
+        )
 
     @classproperty
     def presets(cls):
