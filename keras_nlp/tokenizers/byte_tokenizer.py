@@ -28,7 +28,7 @@ except ImportError:
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class ByteTokenizer(tokenizer.Tokenizer):
+class ByteTokenizer():
     """Raw byte tokenizer.
 
     This tokenizer is a vocabulary-free tokenizer which will tokenize text as
