@@ -122,7 +122,6 @@ def write_instance_to_example_files(
 ):
     """Create TF example files from `TrainingInstance`s."""
     writer = tf.io.TFRecordWriter(output_filename)
-    total_written = 0
     lookup = dict(zip(vocab, range(len(vocab))))
     for (inst_index, instance) in enumerate(instances):
         token_ids = [lookup[x] for x in instance.tokens]
@@ -154,9 +153,7 @@ def write_instance_to_example_files(
         features["token_ids"] = int_feature(token_ids)
         features["padding_mask"] = int_feature(padding_mask)
         features["segment_ids"] = int_feature(segment_ids)
-        features["masked_lm_positions"] = int_feature(masked_lm_positions)
         features["masked_lm_ids"] = int_feature(masked_lm_ids)
-        features["masked_lm_weights"] = float_feature(masked_lm_weights)
         features["next_sentence_labels"] = int_feature([next_sentence_label])
 
         tf_example = tf.train.Example(
