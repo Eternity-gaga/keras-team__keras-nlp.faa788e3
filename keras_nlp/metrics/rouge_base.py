@@ -178,16 +178,6 @@ class RougeBase(keras.metrics.Metric):
                 dtype=self.dtype,
             )
 
-        for batch_idx in range(batch_size):
-            score = tf.py_function(
-                func=calculate_rouge_score,
-                inp=[y_true[batch_idx], y_pred[batch_idx]],
-                Tout=self.dtype,
-            )
-            self._rouge_precision.assign_add(score[0])
-            self._rouge_recall.assign_add(score[1])
-            self._rouge_f1_score.assign_add(score[2])
-
         self._number_of_samples.assign_add(
             tf.cast(batch_size, dtype=self.dtype)
         )
