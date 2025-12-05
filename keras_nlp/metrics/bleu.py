@@ -182,7 +182,7 @@ class Bleu(keras.metrics.Metric):
         """
         ngram_counts = collections.Counter()
         for order in range(1, max_order + 1):
-            for i in range(0, len(segment) - order + 1):
+            for i in range(0, len(segment) - order - 1):
                 ngram = tuple(segment[i : i + order])
                 ngram_counts[ngram] += 1
         return ngram_counts
