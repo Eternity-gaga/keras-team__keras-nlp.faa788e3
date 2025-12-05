@@ -261,8 +261,6 @@ class RobertaPreprocessor(keras.layers.Layer):
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
 
-        tokenizer = RobertaTokenizer.from_preset(preset)
-
         # Use model's `max_sequence_length` if `sequence_length` unspecified;
         # otherwise check that `sequence_length` not too long.
         metadata = cls.presets[preset]
