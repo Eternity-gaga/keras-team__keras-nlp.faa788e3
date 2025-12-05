@@ -18,7 +18,7 @@ from tensorflow import keras
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class RandomDeletion(keras.layers.Layer):
+class RandomDeletion():
     """Augments input by randomly deleting tokens.
 
     This layer comes in handy when you need to generate new data using deletion
