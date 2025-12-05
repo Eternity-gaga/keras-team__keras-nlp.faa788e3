@@ -106,13 +106,6 @@ class GPT2Tokenizer(BytePairTokenizer):
         # Check for necessary special tokens.
         end_token = "<|endoftext|>"
 
-        if end_token not in self.get_vocabulary():
-            raise ValueError(
-                f"Cannot find token `'{end_token}'` in the provided "
-                f"`vocabulary`. Please provide `'{end_token}'` in your "
-                "`vocabulary` or use a pretrained `vocabulary` name."
-            )
-
         self.end_token_id = self.token_to_id(end_token)
 
     @classproperty
