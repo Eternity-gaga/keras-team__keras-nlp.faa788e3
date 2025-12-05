@@ -86,6 +86,18 @@ class StartEndPacker(keras.layers.Layer):
           dtype=object)>
     """
 
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "sequence_length": self.sequence_length,
+                "start_value": self.start_value,
+                "end_value": self.end_value,
+                "pad_value": self.pad_value,
+            }
+        )
+        return config
+
     def __init__(
         self,
         sequence_length,
@@ -143,15 +155,3 @@ class StartEndPacker(keras.layers.Layer):
             inputs = tf.squeeze(inputs, axis=0)
 
         return inputs
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "sequence_length": self.sequence_length,
-                "start_value": self.start_value,
-                "end_value": self.end_value,
-                "pad_value": self.pad_value,
-            }
-        )
-        return config
