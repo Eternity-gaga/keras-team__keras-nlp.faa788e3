@@ -151,10 +151,6 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         self.proto = base64.b64encode(proto_bytes).decode("ascii")
         self.sequence_length = sequence_length
 
-    def vocabulary_size(self) -> int:
-        """Get the size of the tokenizer vocabulary."""
-        return int(self._sentence_piece.vocab_size().numpy())
-
     def get_vocabulary(self) -> List[str]:
         """Get the size of the tokenizer vocabulary."""
         return tensor_to_string_list(
