@@ -462,24 +462,25 @@ def truncate_seq_pair(tokens_a, tokens_b, max_num_tokens, rng):
 
 
 def main(_):
-    print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
-    if not input_filenames:
-        print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
+    """Main function to create BERT pretraining data."""
+    # Set random seed for reproducibility
+    rng = random.Random(FLAGS.random_seed)
 
-    # Load the vocabulary.
-    vocab = []
-    with open(FLAGS.vocab_file, "r") as vocab_file:
-        for line in vocab_file:
-            vocab.append(line.strip())
+    # Load vocabulary
+    with tf.io.gfile.GFile(FLAGS.vocab_file, "r") as f:
+        vocab = f.read().splitlines()
+
+    # Initialize tokenizer
     tokenizer = tf_text.BertTokenizer(
         FLAGS.vocab_file,
         lower_case=FLAGS.do_lower_case,
         token_out_type=tf.string,
     )
 
-    rng = random.Random(FLAGS.random_seed)
+    # Get input filenames
+    input_filenames = list_filenames_for_arg(FLAGS.input_files)
+
+    # Create training instances
     instances = create_training_instances(
         input_filenames,
         tokenizer,
@@ -492,10 +493,7 @@ def main(_):
         rng,
     )
 
-    print(f"Outputting to {FLAGS.output_file}.")
-    output_directory = os.path.dirname(FLAGS.output_file)
-    if not os.path.exists(output_directory):
-        os.mkdir(output_directory)
+    # Write to TFRecord file
     write_instance_to_example_files(
         instances,
         vocab,
