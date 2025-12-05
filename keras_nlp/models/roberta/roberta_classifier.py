@@ -63,37 +63,43 @@ class RobertaClassifier(keras.Model):
     ```
     """
 
-    def __init__(
-        self,
-        backbone,
-        num_classes=2,
-        hidden_dim=None,
-        dropout=0.0,
-        **kwargs,
-    ):
+    def __init__(self, backbone, num_classes=2, hidden_dim=None, dropout=0.0,
+        **kwargs):
+        """TODO: Implement this function"""
+        # Inputs
         inputs = backbone.input
+    
+        # Forward pass through backbone
+        backbone_outputs = backbone(inputs)
+        sequence_output = backbone_outputs["sequence_output"]
+        pooled_output = sequence_output[:, 0, :]  # Take <s> token (equiv. to [CLS])
+    
+        # Hidden dim defaults to backbone hidden dim
         if hidden_dim is None:
             hidden_dim = backbone.hidden_dim
-
-        x = backbone(inputs)[:, backbone.start_token_index, :]
-        x = keras.layers.Dropout(dropout, name="pooled_dropout")(x)
-        x = keras.layers.Dense(
-            hidden_dim, activation="tanh", name="pooled_dense"
-        )(x)
-        x = keras.layers.Dropout(dropout, name="classifier_dropout")(x)
-        outputs = keras.layers.Dense(
+    
+        # Pooler layer
+        pooled_output = keras.layers.Dense(
+            hidden_dim,
+            activation="tanh",
+            kernel_initializer=roberta_kernel_initializer(),
+            name="pooler_dense",
+        )(pooled_output)
+    
+        # Dropout
+        pooled_output = keras.layers.Dropout(dropout)(pooled_output)
+    
+        # Classifier head
+        logits = keras.layers.Dense(
             num_classes,
             kernel_initializer=roberta_kernel_initializer(),
-            name="logits",
-        )(x)
-
-        # Instantiate using Functional API Model constructor
-        super().__init__(
-            inputs=inputs,
-            outputs=outputs,
-            **kwargs,
-        )
-        # All references to `self` below this line
+            name="classifier",
+        )(pooled_output)
+    
+        # Instantiate via parent class
+        super().__init__(inputs=inputs, outputs=logits, **kwargs)
+    
+        # Assign references
         self._backbone = backbone
         self.num_classes = num_classes
         self.hidden_dim = hidden_dim

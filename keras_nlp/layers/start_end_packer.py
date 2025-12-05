@@ -107,18 +107,6 @@ class StartEndPacker(keras.layers.Layer):
             inputs = tf.convert_to_tensor(inputs)
 
         input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
-            raise ValueError(
-                "Input must either be rank 1 or rank 2. Received input with "
-                f"rank={inputs.shape.rank}"
-            )
-        elif inputs.shape.rank == 1:
-            input_is_1d = True
-            # Add a new axis at the beginning.
-            inputs = tf.expand_dims(inputs, axis=0)
-        if isinstance(inputs, tf.Tensor):
-            # Convert to ragged tensor.
-            inputs = tf.RaggedTensor.from_tensor(inputs)
 
         batch_size = tf.shape(inputs)[0]
 

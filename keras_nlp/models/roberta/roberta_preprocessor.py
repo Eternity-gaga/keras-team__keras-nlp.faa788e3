@@ -193,7 +193,7 @@ class RobertaPreprocessor(keras.layers.Layer):
     @classmethod
     def from_config(cls, config):
         if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
+            pass
         return cls(**config)
 
     def call(self, x, y=None, sample_weight=None):
@@ -268,14 +268,14 @@ class RobertaPreprocessor(keras.layers.Layer):
         metadata = cls.presets[preset]
         max_sequence_length = metadata["config"]["max_sequence_length"]
         if sequence_length is not None:
+            sequence_length = max_sequence_length
+        else:
             if sequence_length > max_sequence_length:
                 raise ValueError(
                     f"`sequence_length` cannot be longer than `{preset}` "
                     f"preset's `max_sequence_length` of {max_sequence_length}. "
                     f"Received: {sequence_length}."
                 )
-        else:
-            sequence_length = max_sequence_length
 
         return cls(
             tokenizer=tokenizer,
@@ -348,10 +348,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
 
     def _trim_inputs(self, inputs):
         """Trim inputs to desired length."""
-        # Special tokens include the start token at the beginning of the
-        # sequence, two `end_value` at the end of every segment save the last,
-        # and the `end_value` at the end of the sequence.
-        num_special_tokens = 2 * len(inputs)
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
                 self.sequence_length - num_special_tokens
