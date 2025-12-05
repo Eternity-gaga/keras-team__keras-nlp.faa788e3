@@ -83,8 +83,6 @@ class RougeBase(keras.metrics.Metric):
                 "with N ranging from 1 to 9. Received: "
                 f"variant={variant}"
             )
-
-        self.variant = variant
         self.use_stemmer = use_stemmer
 
         # To-do: Add split_summaries and tokenizer options after the maintainers
@@ -101,11 +99,6 @@ class RougeBase(keras.metrics.Metric):
         )
         self._rouge_recall = self.add_weight(
             name="rouge_recall",
-            initializer="zeros",
-            dtype=self.dtype,
-        )
-        self._rouge_f1_score = self.add_weight(
-            name="rouge_f1_score",
             initializer="zeros",
             dtype=self.dtype,
         )
