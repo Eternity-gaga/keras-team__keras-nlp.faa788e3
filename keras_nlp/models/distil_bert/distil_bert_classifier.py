@@ -174,11 +174,3 @@ class DistilBertClassifier(keras.Model):
         if preset in DistilBertBackbone.presets:
             backbone = DistilBertBackbone.from_preset(preset, load_weights)
             return cls(backbone, **kwargs)
-
-        # Otherwise must be one of class presets
-        # Currently no classifier-level presets, so must throw.
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
