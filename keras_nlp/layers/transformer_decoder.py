@@ -131,55 +131,35 @@ class TransformerDecoder(keras.layers.Layer):
             self._build(self._input_shape, self._has_cross_attention)
 
     def _build(self, input_shape, has_cross_attention):
-        # Create layers based on input shape.
-        self._built = True
-        self._input_shape = input_shape
-        self._has_cross_attention = has_cross_attention
-        # Infer the dimension of our hidden feature size from the build shape.
-        hidden_dim = input_shape[-1]
-        # Attention head size is `hidden_dim` over the number of heads.
-        head_dim = int(hidden_dim // self.num_heads)
-
-        # Self attention layers.
+        """Build the components of the transformer decoder."""
+        # Self attention layer.
         self._self_attention_layer = keras.layers.MultiHeadAttention(
             num_heads=self.num_heads,
-            key_dim=head_dim,
+            key_dim=input_shape[-1] // self.num_heads,
             dropout=self.dropout,
             kernel_initializer=clone_initializer(self.kernel_initializer),
             bias_initializer=clone_initializer(self.bias_initializer),
         )
-        self._self_attention_layer._build_from_signature(
-            query=input_shape,
-            value=input_shape,
-        )
         self._self_attention_layernorm = keras.layers.LayerNormalization(
-            epsilon=self.layer_norm_epsilon,
+            epsilon=self.layer_norm_epsilon
         )
-        self._self_attention_dropout = keras.layers.Dropout(
-            rate=self.dropout,
-        )
+        self._self_attention_dropout = keras.layers.Dropout(self.dropout)
 
-        # Cross attention layers are optional.
-        self._cross_attention_layer = None
+        # Cross attention layer (optional).
         if has_cross_attention:
             self._cross_attention_layer = keras.layers.MultiHeadAttention(
                 num_heads=self.num_heads,
-                key_dim=head_dim,
-                value_dim=hidden_dim,
+                key_dim=input_shape[-1] // self.num_heads,
                 dropout=self.dropout,
                 kernel_initializer=clone_initializer(self.kernel_initializer),
                 bias_initializer=clone_initializer(self.bias_initializer),
             )
-            self._cross_attention_layer._build_from_signature(
-                query=input_shape,
-                value=input_shape,
-            )
             self._cross_attention_layernorm = keras.layers.LayerNormalization(
-                epsilon=self.layer_norm_epsilon,
+                epsilon=self.layer_norm_epsilon
             )
-            self._cross_attention_dropout = keras.layers.Dropout(
-                rate=self.dropout,
-            )
+            self._cross_attention_dropout = keras.layers.Dropout(self.dropout)
+        else:
+            self._cross_attention_layer = None
 
         # Feedforward layers.
         self._feedforward_intermediate_dense = keras.layers.Dense(
@@ -189,16 +169,16 @@ class TransformerDecoder(keras.layers.Layer):
             bias_initializer=clone_initializer(self.bias_initializer),
         )
         self._feedforward_output_dense = keras.layers.Dense(
-            hidden_dim,
+            input_shape[-1],
             kernel_initializer=clone_initializer(self.kernel_initializer),
             bias_initializer=clone_initializer(self.bias_initializer),
         )
         self._feedforward_layernorm = keras.layers.LayerNormalization(
-            epsilon=self.layer_norm_epsilon,
+            epsilon=self.layer_norm_epsilon
         )
-        self._feedforward_dropout = keras.layers.Dropout(
-            rate=self.dropout,
-        )
+        self._feedforward_dropout = keras.layers.Dropout(self.dropout)
+
+        self._built = True
 
     def call(
         self,
