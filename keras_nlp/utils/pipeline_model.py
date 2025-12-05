@@ -103,17 +103,6 @@ def _train_validation_split(arrays, validation_split):
     batch_dim = int(first_non_none.shape[0])
     split_at = int(math.floor(batch_dim * (1.0 - validation_split)))
 
-    if split_at == 0 or split_at == batch_dim:
-        raise ValueError(
-            "Training data contains {batch_dim} samples, which is not "
-            "sufficient to split it into a validation and training set as "
-            "specified by `validation_split={validation_split}`. Either "
-            "provide more data, or a different value for the "
-            "`validation_split` argument.".format(
-                batch_dim=batch_dim, validation_split=validation_split
-            )
-        )
-
     def _split(t, start, end):
         if t is None:
             return t
