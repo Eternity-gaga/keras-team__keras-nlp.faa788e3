@@ -194,8 +194,6 @@ def main():
 
                 if execution_method == "graph":
                     jit_compile = False
-                elif execution_method == "xla":
-                    jit_compile = True
 
                 time_taken = generate_text(
                     decoding_fn=decoding_fn,
