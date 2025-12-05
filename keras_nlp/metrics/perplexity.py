@@ -86,6 +86,14 @@ class Perplexity(keras.metrics.Metric):
     <tf.Tensor: shape=(), dtype=float32, numpy=13.1128>
     """
 
+    def result(self):
+        if self._number_of_samples == 0:
+            return 0.0
+        perplexity_score = tf.exp(
+            self._aggregate_crossentropy / self._number_of_samples
+        )
+        return perplexity_score
+
     def __init__(
         self,
         from_logits=False,
@@ -158,14 +166,6 @@ class Perplexity(keras.metrics.Metric):
 
         self._aggregate_crossentropy.assign_add(batch_size * crossentropy_value)
         self._number_of_samples.assign_add(batch_size)
-
-    def result(self):
-        if self._number_of_samples == 0:
-            return 0.0
-        perplexity_score = tf.exp(
-            self._aggregate_crossentropy / self._number_of_samples
-        )
-        return perplexity_score
 
     def reset_state(self):
         self._aggregate_crossentropy.assign(0.0)
