@@ -151,12 +151,6 @@ class RobertaTokenizer(BytePairTokenizer):
         tokenizer.detokenize([5, 6, 7, 8, 9])
         ```
         """
-
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
         metadata = cls.presets[preset]
 
         vocabulary = keras.utils.get_file(
