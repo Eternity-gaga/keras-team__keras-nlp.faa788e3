@@ -172,25 +172,71 @@ class EditDistance(keras.metrics.Metric):
             )
 
         def calculate_edit_distance(args):
-            reference, hypothesis = args
-
-            reference = tf.sparse.from_dense([reference])
-            hypothesis = tf.sparse.from_dense([hypothesis])
-
-            edit_distance = tf.squeeze(
-                tf.edit_distance(
-                    hypothesis=hypothesis,
-                    truth=reference,
-                    normalize=False,
+            """Compute the edit distance between two sequences."""
+            y_true, y_pred = args
+    
+            # Convert to dense tensors if they're ragged
+            if isinstance(y_true, tf.RaggedTensor):
+                y_true = y_true.to_tensor("")
+            if isinstance(y_pred, tf.RaggedTensor):
+                y_pred = y_pred.to_tensor("")
+    
+            # Get the lengths of the sequences
+            len_true = tf.shape(y_true)[0]
+            len_pred = tf.shape(y_pred)[0]
+    
+            # Initialize the DP table
+            dp = tf.TensorArray(dtype=tf.int32, size=len_true + 1)
+    
+            # Base cases
+            for i in tf.range(len_true + 1):
+                dp = dp.write(i, tf.TensorArray(dtype=tf.int32, size=len_pred + 1))
+                dp_i = dp.read(i)
+                for j in tf.range(len_pred + 1):
+                    if i == 0:
+                        dp_i = dp_i.write(j, j)
+                    elif j == 0:
+                        dp_i = dp_i.write(j, i)
+                    else:
+                        dp_i = dp_i.write(j, 0)
+                dp = dp.write(i, dp_i)
+    
+            # Fill the DP table
+            for i in tf.range(1, len_true + 1):
+                dp_i = dp.read(i)
+                for j in tf.range(1, len_pred + 1):
+                    if y_true[i-1] == y_pred[j-1]:
+                        cost = 0
+                    else:
+                        cost = 1
+                    dp_i_minus_1 = dp.read(i-1)
+                    dp_i = dp_i.write(
+                        j,
+                        tf.minimum(
+                            dp_i_minus_1.read(j) + 1,  # deletion
+                            tf.minimum(
+                                dp_i.read(j-1) + 1,  # insertion
+                                dp_i_minus_1.read(j-1) + cost  # substitution
+                            )
+                        )
+                    )
+                dp = dp.write(i, dp_i)
+    
+            # Get the final distance
+            distance = dp.read(len_true).read(len_pred)
+    
+            # Update the metric state
+            if self.normalize:
+                self._aggregate_unnormalized_edit_distance.assign_add(
+                    tf.cast(distance, dtype=self.dtype)
                 )
-            )
-
-            self._aggregate_unnormalized_edit_distance.assign_add(
-                tf.cast(edit_distance, dtype=self.dtype)
-            )
-            if not self.normalize:
+            else:
+                self._aggregate_unnormalized_edit_distance.assign_add(
+                    tf.cast(distance, dtype=self.dtype)
+                )
                 self._number_of_samples.assign_add(tf.cast(1, dtype=self.dtype))
-            return 0
+    
+            return distance
 
         _ = tf.map_fn(
             fn=calculate_edit_distance,
