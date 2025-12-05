@@ -129,16 +129,6 @@ class Perplexity(keras.metrics.Metric):
 
         batch_size = tf.cast(tf.shape(y_true)[0], self.dtype)
 
-        if self.mask_token_id is not None:
-            mask = tf.cast(
-                tf.math.logical_not(tf.equal(y_true, self.mask_token_id)),
-                self.dtype,
-            )
-            if sample_weight is None:
-                sample_weight = mask
-            else:
-                sample_weight = tf.multiply(mask, sample_weight)
-
         # Calculate the Cross Entropy Loss.
         crossentropy_value = tf.cast(
             self._crossentropy(y_true, y_pred, sample_weight=sample_weight),
