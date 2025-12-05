@@ -202,11 +202,6 @@ def greedy_search(
         loop_vars=(length, prompt),
     )
 
-    if end_token_id is not None:
-        prompt = _mask_tokens_after_end_token(
-            prompt, max_length, end_token_id, pad_token_id
-        )
-
     return tf.squeeze(prompt) if input_is_1d else prompt
 
 
