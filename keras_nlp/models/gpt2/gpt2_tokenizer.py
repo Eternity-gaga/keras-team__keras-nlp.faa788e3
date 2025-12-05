@@ -113,8 +113,6 @@ class GPT2Tokenizer(BytePairTokenizer):
                 "`vocabulary` or use a pretrained `vocabulary` name."
             )
 
-        self.end_token_id = self.token_to_id(end_token)
-
     @classproperty
     def presets(cls):
         return copy.deepcopy(backbone_presets)
