@@ -314,17 +314,7 @@ def decode_record(record):
 
 def get_checkpoint_callback():
     if tf.io.gfile.exists(FLAGS.checkpoint_save_directory):
-        if not tf.io.gfile.isdir(FLAGS.checkpoint_save_directory):
-            raise ValueError(
-                "`checkpoint_save_directory` should be a directory, "
-                f"but {FLAGS.checkpoint_save_directory} is not a "
-                "directory. Please set `checkpoint_save_directory` as "
-                "a directory."
-            )
-
-        elif FLAGS.skip_restore:
-            # Clear up the directory if users want to skip restoring.
-            tf.io.gfile.rmtree(FLAGS.checkpoint_save_directory)
+        pass
     checkpoint_path = FLAGS.checkpoint_save_directory
     return keras.callbacks.BackupAndRestore(
         backup_dir=checkpoint_path,
