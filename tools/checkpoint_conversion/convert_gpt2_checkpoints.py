@@ -198,21 +198,9 @@ def convert_checkpoints(preset, num_params):
 
 
 def define_tokenizer(preset, num_params, hf_model_name):
-    print("\n-> Define the tokenizers.")
-    extract_dir = extract_dir = EXTRACT_DIR.format(num_params)
-    merges_path = os.path.join(extract_dir, "vocab.bpe")
-    vocab_path = os.path.join(extract_dir, "encoder.json")
-
-    keras_nlp_tokenizer = GPT2Tokenizer(
-        vocabulary=vocab_path,
-        merges=merges_path,
-    )
+    """Define and return KerasNLP and HuggingFace tokenizers for the model."""
+    keras_nlp_tokenizer = GPT2Tokenizer.from_preset(preset)
     hf_tokenizer = transformers.AutoTokenizer.from_pretrained(hf_model_name)
-
-    print("\n-> Print MD5 checksum of the vocab files.")
-    print(f"`{vocab_path}` md5sum: ", get_md5_checksum(vocab_path))
-    print(f"`{merges_path}` md5sum: ", get_md5_checksum(merges_path))
-
     return keras_nlp_tokenizer, hf_tokenizer
 
 
