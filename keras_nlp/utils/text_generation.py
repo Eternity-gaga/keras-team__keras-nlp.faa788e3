@@ -66,13 +66,6 @@ def _pad_prompt(prompt, max_length):
         mask = tf.ones(shape, tf.bool)
         mask = tf.concat((mask, tf.zeros(pad_shape, tf.bool)), axis=1)
         prompt = tf.concat((prompt, tf.zeros(pad_shape, prompt.dtype)), axis=1)
-    elif isinstance(prompt, tf.RaggedTensor):
-        # TODO: `to_tensor()` works with `jit_compile = True` in TF 2.8.x but
-        # fails in TF 2.9.x. Fix this. After this issue has been fixed, we can
-        # condense the two branches into one by starting off with a ragged tensor.
-        mask = tf.ones_like(prompt, dtype=tf.bool)
-        mask = mask.to_tensor(shape=(None, max_length))
-        prompt = prompt.to_tensor(shape=(None, max_length))
     return prompt, mask
 
 
