@@ -197,23 +197,15 @@ def create_training_instances(
     # (2) Blank lines between documents. Document boundaries are needed so
     # that the "next sentence prediction" task doesn't span between documents.
     dataset = tf.data.TextLineDataset(input_filenames)
-    dataset = dataset.map(
-        lambda x: tokenizer.tokenize(x).flat_values,
-        num_parallel_calls=tf.data.AUTOTUNE,
-    )
     all_documents = []
-    current_document = []
     for line in dataset.as_numpy_iterator():
         if line.size == 0 and current_document:
             all_documents.append(current_document)
-            current_document = []
         else:
             line = [x.decode("utf-8") for x in line]
             if line:
                 current_document.append(line)
     rng.shuffle(all_documents)
-
-    instances = []
     for _ in range(dupe_factor):
         for document_index in range(len(all_documents)):
             instances.extend(
