@@ -633,23 +633,27 @@ def top_k_search(
         k = pred.shape[1]
 
     def one_step(length, prompt):
+        """Generate the next token by sampling from the top-k predictions."""
         pred = token_probability_fn(prompt[:, :length])
         if from_logits:
             pred = keras.activations.softmax(pred, axis=-1)
-
-        # Filter out top-k tokens.
-        top_k_pred, top_k_indices = tf.math.top_k(pred, k=k, sorted=False)
-        # Sample the next token from the probability distribution.
-        next_token = tf.random.categorical(
-            tf.math.log(top_k_pred), 1, seed=seed
+    
+        # Get top k predictions
+        top_k_preds, top_k_indices = tf.math.top_k(pred, k=k, sorted=True)
+    
+        # Sample from top k predictions
+        next_token = tf.squeeze(
+            tf.cast(
+                tf.random.categorical(tf.math.log(top_k_preds), 1, seed=seed),
+                dtype=prompt.dtype,
+            ),
+            axis=1,
         )
-
-        # Rearrange to get the next token idx from the original order.
-        next_token = tf.gather_nd(top_k_indices, next_token, batch_dims=1)
-        next_token = tf.cast(next_token, dtype=prompt.dtype)
+        # Map sampled indices back to original token indices
+        next_token = tf.gather(top_k_indices, next_token, batch_dims=1)
         next_token = tf.where(mask[:, length], prompt[:, length], next_token)
 
-        # Append the next token to current sequence.
+        # Append the next token to current sequence
         prompt = tf.tensor_scatter_nd_update(
             tensor=prompt,
             indices=tf.stack(
