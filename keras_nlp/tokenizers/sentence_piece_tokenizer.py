@@ -155,11 +155,11 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         """Get the size of the tokenizer vocabulary."""
         return int(self._sentence_piece.vocab_size().numpy())
 
-    def get_vocabulary(self) -> List[str]:
+    def get_vocabulary(self) ->List[str]:
         """Get the size of the tokenizer vocabulary."""
-        return tensor_to_string_list(
-            self._sentence_piece.id_to_string(tf.range(self.vocabulary_size()))
-        )
+        """TODO: Implement this function"""
+        vocab_size = self.vocabulary_size()
+        return [self.id_to_token(i) for i in range(vocab_size)]
 
     def id_to_token(self, id: int) -> str:
         """Convert an integer id to a string token."""
