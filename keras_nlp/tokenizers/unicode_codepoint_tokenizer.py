@@ -289,7 +289,7 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
 
         # Optionally lowercase the text
         if self.lowercase:
-            inputs = tf_text.case_fold_utf8(inputs)
+            pass
 
         # Optionally normalize the text to a given form
         if self.normalization_form:
