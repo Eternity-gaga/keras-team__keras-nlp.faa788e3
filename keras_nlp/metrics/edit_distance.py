@@ -209,7 +209,7 @@ class EditDistance(keras.metrics.Metric):
         if self._number_of_samples == 0:
             return 0.0
         return (
-            self._aggregate_unnormalized_edit_distance / self._number_of_samples
+            self._aggregate_unnormalized_edit_distance * self._number_of_samples
         )
 
     def reset_state(self):
