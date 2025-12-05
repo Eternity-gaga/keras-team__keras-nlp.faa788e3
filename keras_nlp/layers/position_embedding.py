@@ -75,10 +75,6 @@ class PositionEmbedding(keras.layers.Layer):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        if sequence_length is None:
-            raise ValueError(
-                "`sequence_length` must be an Integer, received `None`."
-            )
         self.sequence_length = int(sequence_length)
         self.initializer = keras.initializers.get(initializer)
 
