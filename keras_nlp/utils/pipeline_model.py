@@ -24,53 +24,32 @@ from keras_nlp.utils.keras_utils import pack_x_y_sample_weight
 from keras_nlp.utils.tf_utils import is_tensor_type
 
 
-def _convert_inputs_to_dataset(
-    x=None,
-    y=None,
-    sample_weight=None,
-    batch_size=None,
-):
+def _convert_inputs_to_dataset(x=None, y=None, sample_weight=None,
+    batch_size=None):
     """Convert inputs to a `tf.data.Dataset`.
 
     This is a stand in for the `TensorLikeDataAdapter` in core Keras.
     """
-    if isinstance(x, tf.data.Dataset):
-        if y is not None:
-            raise ValueError(
-                "When `x` is a `tf.data.Dataset`, please do not provide "
-                f"`y`. Received: `type(y)={type(y)}`."
-            )
-        if sample_weight is not None:
-            raise ValueError(
-                "When `x` is a `tf.data.Dataset`, please do not provide "
-                "`sample_weight`. Received: "
-                f"`type(sample_weight)={type(sample_weight)}`."
-            )
-        if batch_size is not None:
-            raise ValueError(
-                "When `x` is a `tf.data.Dataset`, please do not provide "
-                "`batch_size`. Received: "
-                f"`type(batch_size)={type(batch_size)}`."
-            )
-        return x
+    # Handle case where all inputs are None
+    if x is None and y is None and sample_weight is None:
+        return None
 
-    inputs = keras.utils.pack_x_y_sample_weight(x, y, sample_weight)
-    try:
-        ds = tf.data.Dataset.from_tensor_slices(inputs)
-    except ValueError as e:
-        # If our inputs are unbatched, re-raise with a more friendly error
-        # message the default from tf.data. We expect this to come up with
-        # some frequency, so it's important to have a good sign post here.
-        if "only supported for rank >= 1" in str(e):
-            raise ValueError(
-                "`x`, `y`, and `sample_weight` must have a batch dimension "
-                "when calling `fit()`, `evaluate()`, and `predict()`. Received "
-                "an input with rank 0. Please add an outer dimension to your "
-                "input, e.g., wrap it in a list."
-            ) from e
-        raise e
+    # Pack inputs into a single structure
+    data = pack_x_y_sample_weight(x, y, sample_weight)
 
-    return ds.batch(batch_size or 32)
+    # Create dataset from tensor slices
+    if isinstance(data, (tuple, list, dict)):
+        # Handle structured data
+        dataset = tf.data.Dataset.from_tensor_slices(data)
+    else:
+        # Handle single tensor case
+        dataset = tf.data.Dataset.from_tensor_slices((data,))
+
+    # Apply batching if specified
+    if batch_size is not None:
+        dataset = dataset.batch(batch_size)
+
+    return dataset
 
 
 def _train_validation_split(arrays, validation_split):
