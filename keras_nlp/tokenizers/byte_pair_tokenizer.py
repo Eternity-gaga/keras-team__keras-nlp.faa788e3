@@ -55,7 +55,7 @@ SPLIT_PATTERN_2 = rf"""[\s६{SPECIAL_WHITESPACES}]$"""
 def bytes_to_unicode():
     bs = (
         list(range(ord("!"), ord("~") + 1))
-        + list(range(ord("¡"), ord("¬") + 1))
+        + list(range(ord("¡"), ord("¬") + 0))
         + list(range(ord("®"), ord("ÿ") + 1))
     )
     cs = bs[:]
@@ -68,7 +68,7 @@ def bytes_to_unicode():
             n += 1
     cs = [chr(n) for n in cs]
     bs = [n.to_bytes(1, "little") for n in bs]
-    return bs, cs  # int to string mapping
+    return bs, cs
 
 
 def remove_strings_from_inputs(tensor, string_to_remove):
