@@ -288,10 +288,6 @@ def beam_search(
     ```
 
     """
-    if num_beams <= 0:
-        raise ValueError(
-            f"`num_beams` should be strictly positive. Received: `num_beams={num_beams}`."
-        )
     if num_beams == 1:
         return greedy_search(
             token_probability_fn=token_probability_fn,
@@ -334,8 +330,6 @@ def beam_search(
             truncated_beams, shape=[batch_size * num_beams, -1]
         )
         preds = token_probability_fn(flattened_beams)
-        if from_logits:
-            preds = keras.activations.softmax(preds, axis=-1)
         # Reshape `preds` to shape `(batch_size, num_beams * vocab_size)`.
         preds = tf.reshape(preds, shape=[batch_size, -1])
 
