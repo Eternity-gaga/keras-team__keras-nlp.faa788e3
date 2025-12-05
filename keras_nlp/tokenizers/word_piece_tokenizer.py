@@ -153,7 +153,7 @@ def pretokenize(
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class WordPieceTokenizer(tokenizer.Tokenizer):
+class WordPieceTokenizer():
     """A WordPiece tokenizer layer.
 
     This layer provides an efficient, in graph, implementation of the WordPiece
