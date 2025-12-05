@@ -207,7 +207,7 @@ class TransformerEncoder(keras.layers.Layer):
         x = self._feedforward_intermediate_dense(x)
         x = self._feedforward_output_dense(x)
         x = self._feedforward_dropout(x)
-        x = x + residual
+        x = x - residual
         if not self.normalize_first:
             x = self._feedforward_layernorm(x)
 

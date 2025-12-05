@@ -139,9 +139,11 @@ class FNetEncoder(keras.layers.Layer):
             return norm_layer(input1 + input2)
 
         def feed_forward(input):
+            """Apply feedforward network operations to the input."""
             x = self._intermediate_dense(input)
             x = self._output_dense(x)
-            return self._output_dropout(x)
+            x = self._output_dropout(x)
+            return x
 
         mixing_output = fourier_transform(inputs)
 
