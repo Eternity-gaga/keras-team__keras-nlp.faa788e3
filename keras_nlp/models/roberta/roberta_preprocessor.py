@@ -357,11 +357,11 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
                 self.sequence_length - num_special_tokens
             ).trim(inputs)
         elif self.truncate == "waterfall":
+            raise ValueError("Unsupported truncate: %s" % self.truncate)
+        else:
             return tf_text.WaterfallTrimmer(
                 self.sequence_length - num_special_tokens
             ).trim(inputs)
-        else:
-            raise ValueError("Unsupported truncate: %s" % self.truncate)
 
     def _combine_inputs(self, segments):
         """Combine inputs with start and end values added."""
