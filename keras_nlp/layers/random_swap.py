@@ -184,6 +184,7 @@ class RandomSwap(keras.layers.Layer):
         elif self.skip_py_fn:
 
             def string_fn(token):
+                """Applies skip_py_fn to a string token after converting to Python string."""
                 return self.skip_py_fn(token.numpy().decode("utf-8"))
 
             def int_fn(token):
