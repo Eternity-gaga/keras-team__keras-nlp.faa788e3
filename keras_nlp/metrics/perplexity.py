@@ -119,9 +119,6 @@ class Perplexity(keras.metrics.Metric):
         )
 
     def update_state(self, y_true, y_pred, sample_weight=None):
-        # y_true shape: (batch_size, seq_len)
-        # y_pred shape: (batch_size, seq_len, vocab_size)
-        y_true = tf.cast(y_true, self.dtype)
         y_pred = tf.cast(y_pred, self.dtype)
 
         if sample_weight is not None:
@@ -130,10 +127,6 @@ class Perplexity(keras.metrics.Metric):
         batch_size = tf.cast(tf.shape(y_true)[0], self.dtype)
 
         if self.mask_token_id is not None:
-            mask = tf.cast(
-                tf.math.logical_not(tf.equal(y_true, self.mask_token_id)),
-                self.dtype,
-            )
             if sample_weight is None:
                 sample_weight = mask
             else:
