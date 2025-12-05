@@ -351,15 +351,10 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         if not tf.reduce_any(mask):
             return [words, mask]
         non_empty_indices = tf.boolean_mask(tf.range(tf.shape(mask)[0]), mask)
-        filterd_first = tf.ragged.boolean_mask(first, mask)
         filtered_second = tf.ragged.boolean_mask(second, mask)
 
         # Get byte pair ranking in merge rules.
         pairs = tf.strings.join([filterd_first, filtered_second], separator=" ")
-        pair_rank = self.merge_ranks.lookup(pairs)
-
-        # Get BPE pair ranks.
-        min_pair_rank = tf.reduce_min(pair_rank, axis=1)
         pair_found_mask = min_pair_rank != self.merge_ranks_lookup_default
 
         # Tokens that cannot be further merged are marked as finished.
@@ -370,9 +365,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             return [words, mask]
 
         masked_pair_rank = tf.ragged.boolean_mask(pair_rank, pair_found_mask)
-        min_pair_rank_indices = tf.math.argmin(
-            masked_pair_rank.to_tensor(self.merge_ranks_lookup_default), axis=1
-        )
 
         # Get words and pairs to process.
         unfinished_words = tf.ragged.boolean_mask(words, mask)
@@ -394,13 +386,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             [
                 unfinished_word_indices[:, tf.newaxis],
                 min_pair_rank_indices[:, tf.newaxis],
-            ],
-            axis=1,
-        )
-        empty_string_indices = tf.concat(
-            [
-                unfinished_word_indices[:, tf.newaxis],
-                min_pair_rank_indices[:, tf.newaxis] + 1,
             ],
             axis=1,
         )
