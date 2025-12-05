@@ -779,8 +779,6 @@ def top_p_search(
 
     def one_step(length, prompt):
         pred = token_probability_fn(prompt[:, :length])
-        if from_logits:
-            pred = keras.activations.softmax(pred, axis=-1)
         # Sort preds in descending order.
         sorted_preds, sorted_indices = tf.math.top_k(
             pred, k=pred.shape[1], sorted=True
