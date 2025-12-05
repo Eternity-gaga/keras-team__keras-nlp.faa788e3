@@ -212,16 +212,6 @@ class ByteTokenizer(tokenizer.Tokenizer):
             inputs = tf.convert_to_tensor(inputs)
 
         scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
-
-        # Optional: Lowercase the input.
-        if self.lowercase:
-            inputs = tf_text.case_fold_utf8(inputs)
-
-        # Optional: Normalize unicode.
-        if self.normalization_form is not None:
-            inputs = tf_text.normalize_utf8(inputs, self.normalization_form)
 
         # Tokenize input strings.
         tokens = tf.strings.bytes_split(inputs)
