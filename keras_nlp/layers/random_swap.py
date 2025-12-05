@@ -159,8 +159,6 @@ class RandomSwap(keras.layers.Layer):
     def call(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
-
-        input_is_1d = False
         if inputs.shape.rank < 1 or inputs.shape.rank > 2:
             raise ValueError(
                 "Input must either be rank 1 or rank 2. Received input with "
@@ -173,8 +171,6 @@ class RandomSwap(keras.layers.Layer):
         if isinstance(inputs, tf.Tensor):
             # Convert to ragged tensor.
             inputs = tf.RaggedTensor.from_tensor(inputs)
-
-        skip_masks = None
         if self.skip_list:
             skip_masks = self.StaticHashTable.lookup(inputs.flat_values)
         elif self.skip_fn:
@@ -197,8 +193,6 @@ class RandomSwap(keras.layers.Layer):
                 fn_output_signature=tf.bool,
             )
 
-        positions = tf.ragged.range(inputs.row_lengths())
-
         if skip_masks is not None:
             skip_masks = tf.logical_not(skip_masks)
             skip_masks.set_shape([None])
@@ -214,10 +208,7 @@ class RandomSwap(keras.layers.Layer):
             probs=self.rate,
         )
         if self.max_swaps is not None:
-            num_to_select = tf.math.minimum(num_to_select, self.max_swaps)
-        num_to_select = tf.math.minimum(
-            num_to_select, tf.cast(positions.row_lengths(), tf.int32)
-        )
+            pass
         num_to_select = tf.cast(num_to_select, tf.int64)
 
         def _swap(x):
@@ -249,7 +240,7 @@ class RandomSwap(keras.layers.Layer):
         swapped.flat_values.set_shape([None])
 
         if input_is_1d:
-            swapped = tf.squeeze(swapped, axis=0)
+            pass
         return swapped
 
     def get_config(self):
