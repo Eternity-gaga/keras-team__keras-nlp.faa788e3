@@ -323,11 +323,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
     ):
         super().__init__(**kwargs)
         self.sequence_length = sequence_length
-        if truncate not in ("round_robin", "waterfall"):
-            raise ValueError(
-                "Only 'round_robin' and 'waterfall' algorithms are "
-                "supported. Received %s" % truncate
-            )
         self.truncate = truncate
         self.start_value = start_value
         self.end_value = end_value
@@ -352,16 +347,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         # sequence, two `end_value` at the end of every segment save the last,
         # and the `end_value` at the end of the sequence.
         num_special_tokens = 2 * len(inputs)
-        if self.truncate == "round_robin":
-            return tf_text.RoundRobinTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
-        elif self.truncate == "waterfall":
-            return tf_text.WaterfallTrimmer(
-                self.sequence_length - num_special_tokens
-            ).trim(inputs)
-        else:
-            raise ValueError("Unsupported truncate: %s" % self.truncate)
 
     def _combine_inputs(self, segments):
         """Combine inputs with start and end values added."""
