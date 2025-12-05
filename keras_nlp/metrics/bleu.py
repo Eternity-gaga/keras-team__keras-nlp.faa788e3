@@ -149,24 +149,16 @@ class Bleu(keras.metrics.Metric):
             dtype=self.dtype,
         )
 
-    def _tokenizer(self, inputs):
-        """
-        Tokenizes the input strings. By default, replicates the behaviour of
-        SacreBLEU's default tokenizer, namely, `tokenizer_13a`.
-        """
-        if self.tokenizer:
-            return self.tokenizer(inputs)
-
-        for pattern, replacement in REPLACE_SUBSTRINGS + REGEX_PATTERNS:
-            inputs = tf.strings.regex_replace(
-                input=inputs,
-                pattern=pattern,
-                rewrite=replacement,
-                replace_global=True,
-                name=None,
-            )
-        inputs = tf.strings.split(inputs)
-        return inputs
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                "tokenizer": self.tokenizer,
+                "max_order": self.max_order,
+                "smooth": self.smooth,
+            }
+        )
+        return config
 
     def _get_ngrams(self, segment, max_order):
         """Extracts all n-grams up to a given maximum order from an input segment.
@@ -186,6 +178,42 @@ class Bleu(keras.metrics.Metric):
                 ngram = tuple(segment[i : i + order])
                 ngram_counts[ngram] += 1
         return ngram_counts
+
+    def _calculate_bleu_score(self, references, translation):
+        references = tensor_to_list(references)
+        translation = tensor_to_list(translation)
+
+        matches = self._matches.numpy()
+        possible_matches = self._possible_matches.numpy()
+        translation_length = self._translation_length.numpy()
+        reference_length = self._reference_length.numpy()
+
+        (
+            bleu_score,
+            matches,
+            possible_matches,
+            translation_length,
+            reference_length,
+        ) = self._corpus_bleu(
+            reference_corpus=references,
+            translation_corpus=translation,
+            matches_by_order=matches,
+            possible_matches_by_order=possible_matches,
+            translation_length=translation_length,
+            reference_length=reference_length,
+            max_order=self.max_order,
+            smooth=self.smooth,
+        )
+        return (
+            tf.constant(bleu_score, dtype=self.dtype),
+            tf.constant(matches, dtype=self.dtype),
+            tf.constant(possible_matches, dtype=self.dtype),
+            tf.constant(translation_length, dtype=self.dtype),
+            tf.constant(reference_length, dtype=self.dtype),
+        )
+
+    def result(self):
+        return self._bleu
 
     def _corpus_bleu(
         self,
@@ -281,38 +309,16 @@ class Bleu(keras.metrics.Metric):
             reference_length,
         )
 
-    def _calculate_bleu_score(self, references, translation):
-        references = tensor_to_list(references)
-        translation = tensor_to_list(translation)
-
-        matches = self._matches.numpy()
-        possible_matches = self._possible_matches.numpy()
-        translation_length = self._translation_length.numpy()
-        reference_length = self._reference_length.numpy()
-
-        (
-            bleu_score,
-            matches,
-            possible_matches,
-            translation_length,
-            reference_length,
-        ) = self._corpus_bleu(
-            reference_corpus=references,
-            translation_corpus=translation,
-            matches_by_order=matches,
-            possible_matches_by_order=possible_matches,
-            translation_length=translation_length,
-            reference_length=reference_length,
-            max_order=self.max_order,
-            smooth=self.smooth,
+    def reset_state(self):
+        self._matches.assign(
+            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
         )
-        return (
-            tf.constant(bleu_score, dtype=self.dtype),
-            tf.constant(matches, dtype=self.dtype),
-            tf.constant(possible_matches, dtype=self.dtype),
-            tf.constant(translation_length, dtype=self.dtype),
-            tf.constant(reference_length, dtype=self.dtype),
+        self._possible_matches.assign(
+            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
         )
+        self._translation_length.assign(0.0)
+        self._reference_length.assign(0.0)
+        self._bleu.assign(0.0)
 
     def update_state(self, y_true, y_pred, sample_weight=None):
         def validate_and_fix_rank(inputs, tensor_name, base_rank=0):
@@ -361,27 +367,21 @@ class Bleu(keras.metrics.Metric):
         self._reference_length.assign(reference_length)
         self._bleu.assign(bleu_score)
 
-    def result(self):
-        return self._bleu
+    def _tokenizer(self, inputs):
+        """
+        Tokenizes the input strings. By default, replicates the behaviour of
+        SacreBLEU's default tokenizer, namely, `tokenizer_13a`.
+        """
+        if self.tokenizer:
+            return self.tokenizer(inputs)
 
-    def reset_state(self):
-        self._matches.assign(
-            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
-        )
-        self._possible_matches.assign(
-            tf.zeros(shape=(self.max_order,), dtype=self.dtype)
-        )
-        self._translation_length.assign(0.0)
-        self._reference_length.assign(0.0)
-        self._bleu.assign(0.0)
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                "tokenizer": self.tokenizer,
-                "max_order": self.max_order,
-                "smooth": self.smooth,
-            }
-        )
-        return config
+        for pattern, replacement in REPLACE_SUBSTRINGS + REGEX_PATTERNS:
+            inputs = tf.strings.regex_replace(
+                input=inputs,
+                pattern=pattern,
+                rewrite=replacement,
+                replace_global=True,
+                name=None,
+            )
+        inputs = tf.strings.split(inputs)
+        return inputs
