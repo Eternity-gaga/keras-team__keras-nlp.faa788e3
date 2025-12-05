@@ -191,21 +191,25 @@ class MLMHead(keras.layers.Layer):
         return outputs
 
     def get_config(self):
+        """Returns the config of the MLMHead layer.
+
+        Returns:
+            A Python dictionary containing the layer configuration.
+        """
         config = super().get_config()
-        config.update(
-            {
-                "vocabulary_size": self.vocabulary_size,
-                "intermediate_activation": keras.activations.serialize(
-                    self.intermediate_activation
-                ),
-                "activation": keras.activations.serialize(self.activation),
-                "layer_norm_epsilon": self.layer_norm_epsilon,
-                "kernel_initializer": keras.initializers.serialize(
-                    self.kernel_initializer
-                ),
-                "bias_initializer": keras.initializers.serialize(
-                    self.bias_initializer
-                ),
-            }
-        )
+        config.update({
+            "vocabulary_size": self.vocabulary_size,
+            "embedding_weights": self.embedding_weights,
+            "intermediate_activation": keras.activations.serialize(
+                self.intermediate_activation
+            ),
+            "activation": keras.activations.serialize(self.activation),
+            "layer_norm_epsilon": self.layer_norm_epsilon,
+            "kernel_initializer": keras.initializers.serialize(
+                self.kernel_initializer
+            ),
+            "bias_initializer": keras.initializers.serialize(
+                self.bias_initializer
+            ),
+        })
         return config
