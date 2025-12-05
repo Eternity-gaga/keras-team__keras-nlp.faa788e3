@@ -144,8 +144,6 @@ def main(_):
     progbar = keras.utils.Progbar(len(input_filenames), unit_name="files")
     progbar.update(0)
     with contextlib.ExitStack() as stack:
-        # Open all files.
-        output_files = []
         for i in range(FLAGS.num_shards):
             path = os.path.join(FLAGS.output_directory, f"shard_{i}.txt")
             output_files.append(stack.enter_context(open(path, "w")))
@@ -160,8 +158,6 @@ def main(_):
                     output_file.write(sentence + "\n")
                 # Blank newline marks a new document.
                 output_file.write("\n")
-                total_documents += 1
-            total_files += 1
             progbar.update(total_files)
 
     print("Done.")
