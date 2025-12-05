@@ -218,22 +218,40 @@ class BertPretrainingModel(keras.Model):
         )
 
     def call(self, data):
-        encoder_output = self.encoder(
+        """Forward pass of the BERT pretraining model.
+
+        Args:
+            data: Dictionary containing:
+                - "token_ids": Input token ids
+                - "padding_mask": Input padding mask
+                - "segment_ids": Input segment ids
+                - "masked_lm_positions": Positions of masked tokens
+
+        Returns:
+            Dictionary containing:
+                - "mlm": Masked language model predictions
+                - "nsp": Next sentence prediction logits
+        """
+        # Get encoder outputs
+        encoder_outputs = self.encoder(
             {
                 "token_ids": data["token_ids"],
-                "segment_ids": data["segment_ids"],
                 "padding_mask": data["padding_mask"],
+                "segment_ids": data["segment_ids"],
             }
         )
-        sequence_output, pooled_output = (
-            encoder_output["sequence_output"],
-            encoder_output["pooled_output"],
-        )
-        lm_preds = self.masked_lm_head(
+        sequence_output = encoder_outputs["sequence_output"]
+        pooled_output = encoder_outputs["pooled_output"]
+
+        # Get MLM predictions
+        mlm_predictions = self.masked_lm_head(
             sequence_output, data["masked_lm_positions"]
         )
-        nsp_preds = self.next_sentence_head(pooled_output)
-        return {"mlm": lm_preds, "nsp": nsp_preds}
+
+        # Get NSP predictions
+        nsp_predictions = self.next_sentence_head(pooled_output)
+
+        return {"mlm": mlm_predictions, "nsp": nsp_predictions}
 
 
 class LinearDecayWithWarmup(keras.optimizers.schedules.LearningRateSchedule):
