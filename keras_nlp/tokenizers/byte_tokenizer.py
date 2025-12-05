@@ -166,14 +166,14 @@ class ByteTokenizer(tokenizer.Tokenizer):
 
         # Check dtype and provide a default.
         if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
             if not dtype.is_integer:
                 raise ValueError(
                     "Output dtype must be an integer type. "
                     f"Received: dtype={dtype}"
                 )
+        else:
+            kwargs["dtype"] = tf.int32
 
         # Check normalization_form.
         if normalization_form not in (None, "NFC", "NFKC", "NFD", "NFKD"):
