@@ -147,13 +147,13 @@ class Perplexity(keras.metrics.Metric):
 
         # Divide the loss by the number of non-masked tokens
         if sample_weight is not None:
-            crossentropy_value = crossentropy_value / tf.reduce_sum(
-                sample_weight
-            )  # scalar
-        else:
             crossentropy_value = crossentropy_value / (
                 tf.cast(tf.shape(y_true)[0], self.dtype)
                 * tf.cast(tf.shape(y_true)[1], self.dtype)
+            )  # scalar
+        else:
+            crossentropy_value = crossentropy_value / tf.reduce_sum(
+                sample_weight
             )  # scalar
 
         self._aggregate_crossentropy.assign_add(batch_size * crossentropy_value)
