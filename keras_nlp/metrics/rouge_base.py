@@ -136,61 +136,22 @@ class RougeBase(keras.metrics.Metric):
         return obj
 
     def update_state(self, y_true, y_pred, sample_weight=None):
-        # Three possible shapes for y_true and y_pred: Python string,
-        # [batch_size] and [batch_size, 1]. In the latter two cases, we have
-        # strings in the tensor/list.
+        """Update the metric state with new data.
 
-        def validate_and_fix_rank(inputs, tensor_name):
-            if not isinstance(inputs, tf.Tensor):
-                inputs = tf.convert_to_tensor(inputs)
+        Args:
+            y_true: Ground truth text values.
+            y_pred: Predicted text values.
+            sample_weight: Optional weighting of each example. Defaults to 1.
+        """
+        y_true = tensor_to_string_list(y_true)
+        y_pred = tensor_to_string_list(y_pred)
 
-            if inputs.shape.rank == 0:
-                return inputs[tf.newaxis]
-            elif inputs.shape.rank == 1:
-                return inputs
-            elif inputs.shape.rank == 2:
-                if inputs.shape[1] != 1:
-                    raise ValueError(
-                        f"{tensor_name} must be of shape `[batch_size, 1]`. "
-                        f"Found shape: {inputs.shape}"
-                    )
-                else:
-                    return tf.squeeze(inputs, axis=1)
-            else:
-                raise ValueError(
-                    f"{tensor_name} must be of rank 0 (scalar input), 1 or 2. "
-                    f"Found rank: {inputs.shape.rank}"
-                )
-
-        y_true = validate_and_fix_rank(y_true, "y_true")
-        y_pred = validate_and_fix_rank(y_pred, "y_pred")
-
-        batch_size = tf.shape(y_true)[0]
-
-        def calculate_rouge_score(reference, hypothesis):
-            reference = tensor_to_string_list(reference)
-            hypothesis = tensor_to_string_list(hypothesis)
-            score = self._rouge_scorer.score(reference, hypothesis)[
-                self.variant
-            ]
-            return tf.cast(
-                tf.constant([score.precision, score.recall, score.fmeasure]),
-                dtype=self.dtype,
-            )
-
-        for batch_idx in range(batch_size):
-            score = tf.py_function(
-                func=calculate_rouge_score,
-                inp=[y_true[batch_idx], y_pred[batch_idx]],
-                Tout=self.dtype,
-            )
-            self._rouge_precision.assign_add(score[0])
-            self._rouge_recall.assign_add(score[1])
-            self._rouge_f1_score.assign_add(score[2])
-
-        self._number_of_samples.assign_add(
-            tf.cast(batch_size, dtype=self.dtype)
-        )
+        for ref, hyp in zip(y_true, y_pred):
+            scores = self._rouge_scorer.score(ref, hyp)[self.variant]
+            self._rouge_precision.assign_add(tf.cast(scores.precision, self.dtype))
+            self._rouge_recall.assign_add(tf.cast(scores.recall, self.dtype))
+            self._rouge_f1_score.assign_add(tf.cast(scores.fmeasure, self.dtype))
+            self._number_of_samples.assign_add(tf.cast(1, self.dtype))
 
     def result(self):
         if self._number_of_samples == 0:
