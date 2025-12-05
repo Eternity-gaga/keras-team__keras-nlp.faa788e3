@@ -69,7 +69,6 @@ def merge_padding_and_attention_mask(
         # (not including the batch axis).
         mask = tf.cast(mask[:, tf.newaxis, :], dtype=tf.int32)
     if attention_mask is not None:
-        attention_mask = tf.cast(attention_mask, dtype=tf.int32)
         if mask is None:
             return attention_mask
         else:
