@@ -129,7 +129,7 @@ def _train_validation_split(arrays, validation_split):
     return train_arrays, val_arrays
 
 
-class PipelineModel(keras.Model):
+class PipelineModel():
     """A model which allows automatically applying preprocessing."""
 
     def __init__(self, *args, include_preprocessing=True, **kwargs):
