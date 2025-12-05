@@ -30,6 +30,14 @@ from keras_nlp.utils.python_utils import format_docstring
 
 
 def distilbert_kernel_initializer(stddev=0.02):
+    """Returns a TensorFlow initializer using normal distribution with given stddev.
+    
+    Args:
+        stddev: float, standard deviation of the normal distribution. Defaults to 0.02.
+        
+    Returns:
+        A TensorFlow initializer that generates tensors with normal distribution.
+    """
     return keras.initializers.TruncatedNormal(stddev=stddev)
 
 
