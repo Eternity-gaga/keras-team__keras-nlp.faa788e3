@@ -150,17 +150,37 @@ class EditDistance(keras.metrics.Metric):
 
     def update_state(self, y_true, y_pred, sample_weight=None):
         def validate_and_fix_rank(inputs, tensor_name):
-            if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-                inputs = tf.ragged.constant(inputs)
-
-            if inputs.shape.rank == 1:
-                return tf.RaggedTensor.from_tensor(inputs[tf.newaxis])
-            elif inputs.shape.rank == 2:
+            """Validate input rank and convert to ragged tensor if needed.
+    
+            Args:
+                inputs: Input tensor to validate and potentially convert.
+                tensor_name: Name of the tensor for error messages.
+    
+            Returns:
+                A rank 2 ragged tensor.
+    
+            Raises:
+                ValueError: If inputs cannot be converted to rank 2 ragged tensor.
+            """
+            if isinstance(inputs, tf.RaggedTensor):
+                if inputs.ragged_rank != 1:
+                    raise ValueError(
+                        f"`{tensor_name}` must be a rank 1 or rank 2 tensor. "
+                        f"Received ragged tensor with ragged_rank={inputs.ragged_rank}."
+                    )
                 return inputs
+    
+            if not isinstance(inputs, tf.Tensor):
+                inputs = tf.convert_to_tensor(inputs)
+    
+            if inputs.shape.rank == 1:
+                return tf.RaggedTensor.from_tensor(tf.expand_dims(inputs, axis=0))
+            elif inputs.shape.rank == 2:
+                return tf.RaggedTensor.from_tensor(inputs)
             else:
                 raise ValueError(
-                    f"{tensor_name} must be of rank 1 or 2. "
-                    f"Found rank: {inputs.shape.rank}"
+                    f"`{tensor_name}` must be a rank 1 or rank 2 tensor. "
+                    f"Received tensor with rank={inputs.shape.rank}."
                 )
 
         y_true = validate_and_fix_rank(y_true, "y_true")
