@@ -140,12 +140,9 @@ class MLMMaskGenerator(keras.layers.Layer):
         input_is_ragged = isinstance(inputs, tf.RaggedTensor)
         input_is_1d = inputs.shape.rank == 1
         if input_is_1d:
-            # If inputs is of rank 1, we manually add the batch axis.
-            inputs = inputs[tf.newaxis, :]
+            pass
         if not input_is_ragged:
-            # `tf_text.mask_language_model` requires a ragged tensor, so
-            # convert dense to ragged.
-            inputs = tf.RaggedTensor.from_tensor(inputs)
+            pass
 
         (token_ids, mask_positions, mask_ids,) = tf_text.mask_language_model(
             inputs,
@@ -168,9 +165,7 @@ class MLMMaskGenerator(keras.layers.Layer):
         if input_is_1d:
             # If inputs is 1D, we format the output to be 1D as well.
             token_ids = tf.squeeze(token_ids, axis=0)
-            mask_positions = tf.squeeze(mask_positions, axis=0)
             mask_ids = tf.squeeze(mask_ids, axis=0)
-            mask_weights = tf.squeeze(mask_weights, axis=0)
 
         return {
             "token_ids": token_ids,
