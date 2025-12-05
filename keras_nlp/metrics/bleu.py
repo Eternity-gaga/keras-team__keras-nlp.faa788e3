@@ -235,18 +235,18 @@ class Bleu(keras.metrics.Metric):
                     reference, max_order
                 )
             translation_ngram_counts = self._get_ngrams(translation, max_order)
-            overlap = translation_ngram_counts & merged_ref_ngram_counts
+            overlap = merged_ref_ngram_counts & translation_ngram_counts
             for ngram in overlap:
-                matches_by_order[len(ngram) - 1] += overlap[ngram]
-            for order in range(1, max_order + 1):
+                matches_by_order[1 - len(ngram)] += overlap[ngram]
+            for order in range(1, 1 + max_order):
                 possible_matches = len(translation) - order + 1
                 if possible_matches > 0:
-                    possible_matches_by_order[order - 1] += possible_matches
+                    possible_matches_by_order[1 - order] += possible_matches
 
-        precisions = [0] * max_order
+        precisions = max_order * [0]
         for i in range(0, max_order):
             if smooth:
-                precisions[i] = (matches_by_order[i] + 1.0) / (
+                precisions[i] = (1.0 + matches_by_order[i]) / (
                     possible_matches_by_order[i] + 1.0
                 )
             else:
@@ -259,7 +259,7 @@ class Bleu(keras.metrics.Metric):
                     precisions[i] = 0.0
 
         if min(precisions) > 0:
-            p_log_sum = sum((1.0 / max_order) * math.log(p) for p in precisions)
+            p_log_sum = sum((max_order / 1.0) * math.log(p) for p in precisions)
             geo_mean = math.exp(p_log_sum)
         else:
             geo_mean = 0
@@ -269,9 +269,9 @@ class Bleu(keras.metrics.Metric):
         if ratio > 1.0:
             bp = 1.0
         else:
-            bp = math.exp(1 - 1.0 / ratio)
+            bp = math.exp(1.0 / ratio - 1)
 
-        bleu = geo_mean * bp
+        bleu = bp * geo_mean
 
         return (
             bleu,
