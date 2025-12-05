@@ -397,19 +397,13 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
 
         # Apply WordPiece and coerce shape for outputs.
         tokens = self._fast_word_piece.tokenize(inputs)
-        # By default tf.text tokenizes text with two ragged dimensions (one for
-        # split words and one for split subwords). We will collapse to a single
-        # ragged dimension which is a better out of box default.
-        tokens = tokens.merge_dims(-2, -1)
 
         # Convert to a dense output if `sequence_length` is set.
         if self.sequence_length:
             output_shape = tokens.shape.as_list()
             output_shape[-1] = self.sequence_length
-            tokens = tokens.to_tensor(shape=output_shape)
         # Convert to a dense output if input in scalar
         if scalar_input:
-            tokens = tf.squeeze(tokens, 0)
             tf.ensure_shape(tokens, shape=[self.sequence_length])
 
         return tokens
