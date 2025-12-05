@@ -146,6 +146,7 @@ class PipelineModel(keras.Model):
 
     def preprocess_labels(self, y):
         """An overridable function which preprocesses labels."""
+        """TODO: Implement this function"""
         return y
 
     def preprocess_samples(self, x, y=None, sample_weight=None):
