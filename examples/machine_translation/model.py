@@ -114,12 +114,6 @@ class TranslationModel(keras.Model):
             encoded = encoder(encoded)
 
         decoded = self.decoder_embedding(decoder_input)
-        for decoder in self.decoders:
-            decoded = decoder(
-                decoded,
-                encoded,
-                use_causal_mask=True,
-            )
 
         output = self.dense(decoded)
         return output
