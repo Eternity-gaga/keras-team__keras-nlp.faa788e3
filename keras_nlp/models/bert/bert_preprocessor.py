@@ -256,10 +256,10 @@ class BertPreprocessor(keras.layers.Layer):
         # otherwise check that `sequence_length` not too long.
         metadata = cls.presets[preset]
         if preset in backbone_presets:
-            backbone_config = metadata["config"]
-        else:
             # For task model presets, the backbone config is nested.
             backbone_config = metadata["config"]["backbone"]["config"]
+        else:
+            backbone_config = metadata["config"]
         max_sequence_length = backbone_config["max_sequence_length"]
         if sequence_length is not None:
             if sequence_length > max_sequence_length:
