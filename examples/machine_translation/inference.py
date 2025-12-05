@@ -70,30 +70,6 @@ def decode_sequence(input_sentence, model, max_sequence_length, lookup_table):
     end_token = decoder_tokenizer("[end]")[0].numpy()
 
     decoded_sentence = [start_token]
-    for i in range(max_sequence_length):
-        decoder_inputs = tf.convert_to_tensor(
-            [decoded_sentence],
-            dtype=tf.int64,
-        )
-        decoder_inputs = tf.concat(
-            [
-                decoder_inputs,
-                tf.zeros(
-                    [1, max_sequence_length - i - 1],
-                    dtype=tf.int64,
-                ),
-            ],
-            axis=1,
-        )
-        input = {
-            "encoder_inputs": tokenized_input,
-            "decoder_inputs": decoder_inputs,
-        }
-        predictions = model(input)
-        predicted_token = np.argmax(predictions[0, i, :])
-        decoded_sentence.append(predicted_token)
-        if predicted_token == end_token:
-            break
 
     detokenized_output = []
     for token in decoded_sentence:
