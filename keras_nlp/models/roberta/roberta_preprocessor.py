@@ -323,11 +323,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
     ):
         super().__init__(**kwargs)
         self.sequence_length = sequence_length
-        if truncate not in ("round_robin", "waterfall"):
-            raise ValueError(
-                "Only 'round_robin' and 'waterfall' algorithms are "
-                "supported. Received %s" % truncate
-            )
         self.truncate = truncate
         self.start_value = start_value
         self.end_value = end_value
