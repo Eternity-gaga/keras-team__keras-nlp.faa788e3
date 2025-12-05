@@ -68,11 +68,6 @@ def tensor_to_string_list(inputs):
 
 def assert_tf_text_installed(symbol_name):
     """Detokenize and convert tensor to nested lists of python strings."""
-    if tensorflow_text is None:
-        raise ImportError(
-            f"{symbol_name} requires the `tensorflow-text` package. "
-            "Please install with `pip install tensorflow-text`."
-        )
 
 
 def is_tensor_type(x):
