@@ -41,27 +41,25 @@ flags.DEFINE_string(
 
 
 def download_files(preset, hf_model_name):
-    print("-> Download original vocab and config.")
-
+    """Download the vocab and config files from Hugging Face."""
     extract_dir = EXTRACT_DIR.format(preset)
-    if not os.path.exists(extract_dir):
-        os.makedirs(extract_dir)
-
-    # Config.
-    config_path = os.path.join(extract_dir, "config.json")
-    response = requests.get(
-        f"https://huggingface.co/{hf_model_name}/raw/main/config.json"
-    )
-    open(config_path, "wb").write(response.content)
-    print(f"`{config_path}`")
-
-    # Vocab.
+    os.makedirs(extract_dir, exist_ok=True)
+    
+    # Download vocab.txt
+    vocab_url = f"https://huggingface.co/{hf_model_name}/resolve/main/vocab.txt"
     vocab_path = os.path.join(extract_dir, "vocab.txt")
-    response = requests.get(
-        f"https://huggingface.co/{hf_model_name}/raw/main/vocab.txt"
-    )
-    open(vocab_path, "wb").write(response.content)
-    print(f"`{vocab_path}`")
+    response = requests.get(vocab_url)
+    response.raise_for_status()
+    with open(vocab_path, "wb") as f:
+        f.write(response.content)
+    
+    # Download config.json
+    config_url = f"https://huggingface.co/{hf_model_name}/resolve/main/config.json"
+    config_path = os.path.join(extract_dir, "config.json")
+    response = requests.get(config_url)
+    response.raise_for_status()
+    with open(config_path, "wb") as f:
+        f.write(response.content)
 
 
 def define_preprocessor(preset, hf_model_name):
