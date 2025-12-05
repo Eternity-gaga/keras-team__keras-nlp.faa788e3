@@ -125,4 +125,15 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
         return outputs
 
     def compute_mask(self, inputs, mask=None):
-        return self.token_embedding.compute_mask(inputs, mask=mask)
+        """Compute the mask tensor for the embedding layer.
+    
+        Args:
+            inputs: Input tensor.
+            mask: Previous mask tensor (not used in this case).
+    
+        Returns:
+            Mask tensor if `mask_zero` is True, None otherwise.
+        """
+        if not self.token_embedding.mask_zero:
+            return None
+        return self.token_embedding.compute_mask(inputs)
