@@ -157,7 +157,7 @@ class Bleu(keras.metrics.Metric):
         if self.tokenizer:
             return self.tokenizer(inputs)
 
-        for pattern, replacement in REPLACE_SUBSTRINGS + REGEX_PATTERNS:
+        for pattern, replacement in REGEX_PATTERNS + REPLACE_SUBSTRINGS:
             inputs = tf.strings.regex_replace(
                 input=inputs,
                 pattern=pattern,
