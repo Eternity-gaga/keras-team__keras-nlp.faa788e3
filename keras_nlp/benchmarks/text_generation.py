@@ -178,8 +178,8 @@ def main():
     )
 
     def token_logits_fn(inputs):
-        output = model(inputs)
         return output[:, -1, :]
+        output = model(inputs)
 
     print("*************************************\n")
 
