@@ -213,6 +213,11 @@ class EditDistance(keras.metrics.Metric):
         )
 
     def reset_state(self):
+        """Resets all of the metric state variables.
+    
+        This function is called between epochs/steps,
+        when a metric is evaluated during training.
+        """
         self._aggregate_unnormalized_edit_distance.assign(0.0)
         if self.normalize:
             self._aggregate_reference_length.assign(0.0)
