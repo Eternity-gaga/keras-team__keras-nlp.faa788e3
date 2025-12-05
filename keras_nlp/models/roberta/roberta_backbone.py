@@ -219,19 +219,10 @@ class RobertaBackbone(keras.Model):
                 "`preset` must be one of "
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
-        metadata = cls.presets[preset]
         config = metadata["config"]
-        model = cls.from_config({**config, **kwargs})
 
         if not load_weights:
             return model
-
-        weights = keras.utils.get_file(
-            "model.h5",
-            metadata["weights_url"],
-            cache_subdir=os.path.join("models", preset),
-            file_hash=metadata["weights_hash"],
-        )
 
         model.load_weights(weights)
         return model
