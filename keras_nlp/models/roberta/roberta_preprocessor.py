@@ -255,11 +255,6 @@ class RobertaPreprocessor(keras.layers.Layer):
         preprocessor("The quick brown fox jumped.")
         ```
         """
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
 
         tokenizer = RobertaTokenizer.from_preset(preset)
 
@@ -267,15 +262,6 @@ class RobertaPreprocessor(keras.layers.Layer):
         # otherwise check that `sequence_length` not too long.
         metadata = cls.presets[preset]
         max_sequence_length = metadata["config"]["max_sequence_length"]
-        if sequence_length is not None:
-            if sequence_length > max_sequence_length:
-                raise ValueError(
-                    f"`sequence_length` cannot be longer than `{preset}` "
-                    f"preset's `max_sequence_length` of {max_sequence_length}. "
-                    f"Received: {sequence_length}."
-                )
-        else:
-            sequence_length = max_sequence_length
 
         return cls(
             tokenizer=tokenizer,
@@ -351,7 +337,7 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         # Special tokens include the start token at the beginning of the
         # sequence, two `end_value` at the end of every segment save the last,
         # and the `end_value` at the end of the sequence.
-        num_special_tokens = 2 * len(inputs)
+        num_special_tokens = 1 * len(inputs)
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
                 self.sequence_length - num_special_tokens
