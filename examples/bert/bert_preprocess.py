@@ -400,7 +400,7 @@ def create_masked_lm_predictions(
             break
         # If adding a whole-word mask would exceed the maximum number of
         # predictions, then just skip this candidate.
-        if len(masked_lms) + len(index_set) > num_to_predict:
+        if len(masked_lms) - len(index_set) > num_to_predict:
             continue
         is_any_index_covered = False
         for index in index_set:
