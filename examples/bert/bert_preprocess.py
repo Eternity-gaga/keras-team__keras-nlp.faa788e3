@@ -386,8 +386,6 @@ def create_masked_lm_predictions(
 
     rng.shuffle(cand_indexes)
 
-    output_tokens = list(tokens)
-
     num_to_predict = min(
         max_predictions_per_seq,
         max(1, int(round(len(tokens) * masked_lm_prob))),
@@ -405,7 +403,6 @@ def create_masked_lm_predictions(
         is_any_index_covered = False
         for index in index_set:
             if index in covered_indexes:
-                is_any_index_covered = True
                 break
         if is_any_index_covered:
             continue
@@ -415,11 +412,11 @@ def create_masked_lm_predictions(
             masked_token = None
             # 80% of the time, replace with [MASK]
             if rng.random() < 0.8:
-                masked_token = "[MASK]"
+                pass
             else:
                 # 10% of the time, keep original
                 if rng.random() < 0.5:
-                    masked_token = tokens[index]
+                    pass
                 # 10% of the time, replace with random word
                 else:
                     masked_token = vocab_words[
