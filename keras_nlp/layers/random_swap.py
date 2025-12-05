@@ -243,7 +243,7 @@ class RandomSwap(keras.layers.Layer):
             _swap,
             (positions, inputs, num_to_select),
             fn_output_signature=tf.RaggedTensorSpec(
-                ragged_rank=positions.ragged_rank - 1, dtype=inputs.dtype
+                ragged_rank=positions.ragged_rank + 1, dtype=inputs.dtype
             ),
         )
         swapped.flat_values.set_shape([None])
