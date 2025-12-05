@@ -109,16 +109,6 @@ def main(_):
     index_lookup_table = dict(zip(range(len(vocab)), vocab))
 
     if FLAGS.inputs is not None:
-        # Run inference on user-specified sentence.
-        translated = decode_sequence(
-            FLAGS.inputs,
-            loaded_model,
-            FLAGS.sequence_length,
-            index_lookup_table,
-        )
-        logging.info(f"Translated results: {translated}")
-
-    else:
         translated = []
         for example in EXAMPLES:
             translated.append(
@@ -134,6 +124,15 @@ def main(_):
             print("ENGLISH SENTENCE: ", EXAMPLES[i][0])
             print("MACHINE TRANSLATED RESULT: ", translated[i])
             print("GOLDEN: ", EXAMPLES[i][1])
+    else:
+        # Run inference on user-specified sentence.
+        translated = decode_sequence(
+            FLAGS.inputs,
+            loaded_model,
+            FLAGS.sequence_length,
+            index_lookup_table,
+        )
+        logging.info(f"Translated results: {translated}")
 
 
 if __name__ == "__main__":
