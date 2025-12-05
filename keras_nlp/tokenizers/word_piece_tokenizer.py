@@ -355,7 +355,9 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
 
     def id_to_token(self, id: int) -> str:
         """Convert an integer id to a string token."""
-        return self.vocabulary[id]
+        if 0 <= id < len(self.vocabulary):
+            return self.vocabulary[id]
+        return self.oov_token
 
     def token_to_id(self, token: str) -> int:
         """Convert a string token to an integer id."""
