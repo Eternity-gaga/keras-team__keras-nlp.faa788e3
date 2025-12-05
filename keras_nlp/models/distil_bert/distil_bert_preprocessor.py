@@ -202,8 +202,6 @@ class DistilBertPreprocessor(keras.layers.Layer):
                 f"""{", ".join(cls.presets)}. Received: {preset}."""
             )
 
-        tokenizer = DistilBertTokenizer.from_preset(preset)
-
         # Use model's `max_sequence_length` if `sequence_length` unspecified;
         # otherwise check that `sequence_length` not too long.
         metadata = cls.presets[preset]
@@ -216,7 +214,7 @@ class DistilBertPreprocessor(keras.layers.Layer):
                     f"Received: {sequence_length}."
                 )
         else:
-            sequence_length = max_sequence_length
+            pass
 
         return cls(
             tokenizer=tokenizer,
