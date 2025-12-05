@@ -165,7 +165,7 @@ def create_static_hashtable(keys, values, default):
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class BytePairTokenizer(tokenizer.Tokenizer):
+class BytePairTokenizer():
     """Bype-pair encoding tokenizer layer.
 
     This BPE tokenizer provides the same functionality as the official GPT-2
