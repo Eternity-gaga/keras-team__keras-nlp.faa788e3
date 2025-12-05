@@ -150,12 +150,14 @@ class Bleu(keras.metrics.Metric):
         )
 
     def _tokenizer(self, inputs):
+        inputs = tf.strings.split(inputs)
         """
         Tokenizes the input strings. By default, replicates the behaviour of
         SacreBLEU's default tokenizer, namely, `tokenizer_13a`.
         """
         if self.tokenizer:
             return self.tokenizer(inputs)
+        return inputs
 
         for pattern, replacement in REPLACE_SUBSTRINGS + REGEX_PATTERNS:
             inputs = tf.strings.regex_replace(
@@ -165,8 +167,6 @@ class Bleu(keras.metrics.Metric):
                 replace_global=True,
                 name=None,
             )
-        inputs = tf.strings.split(inputs)
-        return inputs
 
     def _get_ngrams(self, segment, max_order):
         """Extracts all n-grams up to a given maximum order from an input segment.
