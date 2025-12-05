@@ -30,7 +30,7 @@ except ImportError:
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class SentencePieceTokenizer(tokenizer.Tokenizer):
+class SentencePieceTokenizer():
     """A SentencePiece tokenizer layer.
 
     This layer provides an implementation of SentencePiece tokenization
