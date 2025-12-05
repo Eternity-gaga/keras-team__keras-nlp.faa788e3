@@ -140,24 +140,33 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         return tf.add(tokens, 1)
 
     def detokenize(self, inputs):
-        if inputs.dtype == tf.string:
-            return super().detokenize(inputs)
-
+        """Convert a sequence of token ids to a string."""
         # Shift the tokens IDs left by one.
         tokens = tf.subtract(inputs, 1)
-
-        # Correct `unk_token_id`, `end_token_id`, `start_token_id`, respectively.
-        # Note: The `pad_token_id` is taken as 0 (`unk_token_id`) since the
-        # proto does not contain `pad_token_id`. This mapping of the pad token
-        # is done automatically by the above subtraction.
-        tokens = tf.where(tf.equal(tokens, self.unk_token_id - 1), 0, tokens)
-        tokens = tf.where(tf.equal(tokens, self.end_token_id - 1), 2, tokens)
-        tokens = tf.where(tf.equal(tokens, self.start_token_id - 1), 1, tokens)
-
-        # Note: Even though we map `"<s>" and `"</s>"` to the correct IDs,
-        # the `detokenize` method will return empty strings for these tokens.
-        # This is a vagary of the `sentencepiece` library.
-        return super().detokenize(tokens)
+    
+        # Convert special tokens (0-3) to their string representations.
+        # For regular tokens (>=4), subtract 1 to get original SentencePiece ID.
+        is_special = tf.less(tokens, len(self._vocabulary_prefix))
+        special_tokens = tf.gather(self._vocabulary_prefix, tokens)
+        regular_tokens = self._sentence_piece.detokenize(tf.subtract(tokens, 1))
+    
+        # Combine special and regular tokens.
+        detokenized = tf.where(
+            is_special,
+            special_tokens,
+            regular_tokens,
+        )
+    
+        # Join tokens into strings.
+        if inputs.shape.rank == 0:
+            # Scalar input.
+            return tf.strings.reduce_join(detokenized, separator=" ", axis=-1)
+        elif inputs.shape.rank == 1:
+            # Unbatched input.
+            return tf.strings.reduce_join(detokenized, separator=" ", axis=-1)
+        else:
+            # Batched input.
+            return tf.strings.reduce_join(detokenized, separator=" ", axis=-1)
 
     @classproperty
     def presets(cls):
