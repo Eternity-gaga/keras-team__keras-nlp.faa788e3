@@ -345,43 +345,6 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
             support_detokenization=True,
         )
 
-    def get_vocabulary(self) -> List[str]:
-        """Get the tokenizer vocabulary as a list of strings tokens."""
-        return self.vocabulary
-
-    def vocabulary_size(self) -> int:
-        """Get the size of the tokenizer vocabulary."""
-        return len(self.vocabulary)
-
-    def id_to_token(self, id: int) -> str:
-        """Convert an integer id to a string token."""
-        return self.vocabulary[id]
-
-    def token_to_id(self, token: str) -> int:
-        """Convert a string token to an integer id."""
-        # This will be slow, but keep memory usage down compared to building a
-        # . Assuming the main use case is looking up a few special tokens
-        # early in the vocab, this should be fine.
-        return self.vocabulary.index(token)
-
-    def get_config(self):
-        config = super().get_config()
-        config.update(
-            {
-                # Ideally a vocabulary would be saved as a plain text asset in
-                # the saved model. We have no good way to support this
-                # currently, so we save the vocabulary in the config.
-                "vocabulary": self.vocabulary,
-                "sequence_length": self.sequence_length,
-                "lowercase": self.lowercase,
-                "strip_accents": self.strip_accents,
-                "split": self.split,
-                "suffix_indicator": self.suffix_indicator,
-                "oov_token": self.oov_token,
-            }
-        )
-        return config
-
     def tokenize(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
@@ -414,5 +377,42 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
 
         return tokens
 
+    def vocabulary_size(self) -> int:
+        """Get the size of the tokenizer vocabulary."""
+        return len(self.vocabulary)
+
     def detokenize(self, inputs):
         return self._fast_word_piece.detokenize(inputs)
+
+    def get_vocabulary(self) -> List[str]:
+        """Get the tokenizer vocabulary as a list of strings tokens."""
+        return self.vocabulary
+
+    def token_to_id(self, token: str) -> int:
+        """Convert a string token to an integer id."""
+        # This will be slow, but keep memory usage down compared to building a
+        # . Assuming the main use case is looking up a few special tokens
+        # early in the vocab, this should be fine.
+        return self.vocabulary.index(token)
+
+    def get_config(self):
+        config = super().get_config()
+        config.update(
+            {
+                # Ideally a vocabulary would be saved as a plain text asset in
+                # the saved model. We have no good way to support this
+                # currently, so we save the vocabulary in the config.
+                "vocabulary": self.vocabulary,
+                "sequence_length": self.sequence_length,
+                "lowercase": self.lowercase,
+                "strip_accents": self.strip_accents,
+                "split": self.split,
+                "suffix_indicator": self.suffix_indicator,
+                "oov_token": self.oov_token,
+            }
+        )
+        return config
+
+    def id_to_token(self, id: int) -> str:
+        """Convert an integer id to a string token."""
+        return self.vocabulary[id]
