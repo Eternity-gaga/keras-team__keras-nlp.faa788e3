@@ -369,18 +369,14 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         batch_size = segments[0].nrows()
 
         start_value = tf.convert_to_tensor(self.start_value, dtype=dtype)
-        end_value = tf.convert_to_tensor(self.end_value, dtype=dtype)
 
         start_column = tf.fill((batch_size, 1), start_value)
-        end_column = tf.fill((batch_size, 1), end_value)
 
         segments_to_combine = []
         for i, seg in enumerate(segments):
             segments_to_combine.append(start_column if i == 0 else end_column)
             segments_to_combine.append(seg)
             segments_to_combine.append(end_column)
-
-        token_ids = tf.concat(segments_to_combine, 1)
         return token_ids
 
     def call(self, inputs):
