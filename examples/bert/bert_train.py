@@ -386,49 +386,6 @@ def main(_):
     dataset = dataset.batch(TRAINING_CONFIG["batch_size"], drop_remainder=True)
     dataset = dataset.repeat()
 
-    with strategy.scope():
-        # Create a Bert model the input config.
-        encoder = keras_nlp.models.BertBackbone(
-            vocabulary_size=len(vocab), **model_config
-        )
-        # Make sure model has been called.
-        encoder(encoder.inputs)
-        encoder.summary()
-
-        # Allow overriding train steps from the command line for quick testing.
-        if FLAGS.num_train_steps is not None:
-            num_train_steps = FLAGS.num_train_steps
-        else:
-            num_train_steps = TRAINING_CONFIG["num_train_steps"]
-        num_warmup_steps = int(
-            num_train_steps * TRAINING_CONFIG["warmup_percentage"]
-        )
-        learning_rate_schedule = LinearDecayWithWarmup(
-            learning_rate=TRAINING_CONFIG["learning_rate"],
-            num_warmup_steps=num_warmup_steps,
-            num_train_steps=num_train_steps,
-        )
-        optimizer = keras.optimizers.Adam(learning_rate=learning_rate_schedule)
-
-        lm_loss = keras.losses.SparseCategoricalCrossentropy(
-            from_logits=True,
-            name="lm_loss",
-        )
-        nsp_loss = keras.losses.SparseCategoricalCrossentropy(
-            from_logits=True,
-            name="nsp_loss",
-        )
-
-        lm_accuracy = keras.metrics.SparseCategoricalAccuracy(name="accuracy")
-        nsp_accuracy = keras.metrics.SparseCategoricalAccuracy(name="accuracy")
-
-        pretraining_model = BertPretrainingModel(encoder)
-        pretraining_model.compile(
-            optimizer=optimizer,
-            loss={"mlm": lm_loss, "nsp": nsp_loss},
-            weighted_metrics={"mlm": lm_accuracy, "nsp": nsp_accuracy},
-        )
-
     epochs = TRAINING_CONFIG["epochs"]
     steps_per_epoch = num_train_steps // epochs
 
