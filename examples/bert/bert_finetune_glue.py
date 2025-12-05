@@ -141,7 +141,6 @@ def main(_):
 
     def preprocess_data(inputs, labels):
         inputs = [tokenizer(x) for x in inputs]
-        token_ids, segment_ids = packer(inputs)
         return {
             "token_ids": token_ids,
             "segment_ids": segment_ids,
@@ -160,20 +159,6 @@ def main(_):
     )
     test_ds = test_ds.batch(batch_size).map(
         preprocess_data, num_parallel_calls=tf.data.AUTOTUNE
-    )
-
-    # Create a hypermodel object for a RandomSearch.
-    hypermodel = BertHyperModel()
-
-    # Initialize the random search over the 4 learning rate parameters, for 4
-    # trials and 3 epochs for each trial.
-    tuner = keras_tuner.RandomSearch(
-        hypermodel=hypermodel,
-        objective=keras_tuner.Objective("val_loss", direction="min"),
-        max_trials=4,
-        overwrite=True,
-        project_name="hyperparameter_tuner_results",
-        directory=tempfile.mkdtemp(),
     )
 
     tuner.search(
