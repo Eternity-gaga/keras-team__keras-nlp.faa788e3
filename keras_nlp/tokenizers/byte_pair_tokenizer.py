@@ -131,15 +131,14 @@ class BytePairTokenizerCache(tf.Module):
 
     def _get_key(self, keys):
         """Get the hash key for given inputs."""
-        # `tf.fingerprint` converts token to a array of uint8 of length 8, we
-        # need to convert it to a uint64.
-        return tf.squeeze(
-            tf.matmul(
-                tf.cast(tf.fingerprint(keys), dtype=tf.int64),
-                self.factors[:, tf.newaxis],
-            ),
-            -1,
-        )
+        # Convert strings to bytes and pad/truncate to 8 bytes
+        byte_keys = tf.strings.bytes_split(keys)
+        byte_keys = byte_keys.to_tensor(default_value=b"\x00", shape=[None, 8])
+        # Convert bytes to int64 values
+        int_keys = tf.io.decode_raw(byte_keys, tf.uint8)
+        int_keys = tf.cast(int_keys, tf.int64)
+        # Compute weighted sum using factors
+        return tf.reduce_sum(int_keys * self.factors, axis=1)
 
     def lookup(self, keys):
         """Look up the encoded outputs of given tokens."""
