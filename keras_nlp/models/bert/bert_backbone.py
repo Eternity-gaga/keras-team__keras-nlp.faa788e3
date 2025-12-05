@@ -28,7 +28,19 @@ from keras_nlp.utils.python_utils import format_docstring
 
 
 def bert_kernel_initializer(stddev=0.02):
-    return keras.initializers.TruncatedNormal(stddev=stddev)
+    """The initializer for BERT model kernels.
+    
+    This initializes weights with a truncated normal distribution with mean 0
+    and standard deviation `stddev`.
+    
+    Args:
+        stddev: float, standard deviation of the truncated normal distribution.
+            Defaults to 0.02 as in the original BERT implementation.
+    
+    Returns:
+        A TensorFlow initializer.
+    """
+    return tf.keras.initializers.TruncatedNormal(stddev=stddev)
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
