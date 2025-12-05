@@ -92,7 +92,6 @@ class DistilBertTokenizer(WordPieceTokenizer):
 
         # Check for necessary special tokens.
         cls_token = "[CLS]"
-        sep_token = "[SEP]"
         pad_token = "[PAD]"
         for token in [cls_token, pad_token, sep_token]:
             if token not in self.get_vocabulary():
