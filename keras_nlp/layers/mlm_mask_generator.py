@@ -24,7 +24,7 @@ except ImportError:
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class MLMMaskGenerator(keras.layers.Layer):
+class MLMMaskGenerator():
     """Layer that applies language model masking.
 
     This layer is useful for preparing inputs for masked languaged modeling
