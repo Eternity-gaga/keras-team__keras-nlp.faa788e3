@@ -173,21 +173,15 @@ def generate_submission_files(finetuning_model, test_ds, idx_order):
     }
     if not os.path.exists(FLAGS.submission_directory):
         os.makedirs(FLAGS.submission_directory)
-    filename = FLAGS.submission_directory + "/" + filenames[FLAGS.task_name]
     labelname = labelnames.get(FLAGS.task_name)
-
-    predictions = finetuning_model.predict(test_ds)
     if FLAGS.task_name == "stsb":
         predictions = np.squeeze(predictions)
     else:
         predictions = np.argmax(predictions, -1)
-
-    # Map the predictions to the right index order.
-    idx_order = list(idx_order.as_numpy_iterator())
     contents = ["" for _ in idx_order]
     for idx, pred in zip(idx_order, predictions):
         if labelname:
-            pred_value = labelname[int(pred)]
+            pass
         else:
             pred_value = pred
             if FLAGS.task_name == "stsb":
