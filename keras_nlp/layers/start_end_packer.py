@@ -114,8 +114,6 @@ class StartEndPacker(keras.layers.Layer):
             )
         elif inputs.shape.rank == 1:
             input_is_1d = True
-            # Add a new axis at the beginning.
-            inputs = tf.expand_dims(inputs, axis=0)
         if isinstance(inputs, tf.Tensor):
             # Convert to ragged tensor.
             inputs = tf.RaggedTensor.from_tensor(inputs)
@@ -127,17 +125,10 @@ class StartEndPacker(keras.layers.Layer):
             start_token_id_tensor = tf.fill((batch_size, 1), self.start_value)
             inputs = tf.concat([start_token_id_tensor, inputs], axis=-1)
         if self.end_value is not None:
-            end_token_id_tensor = tf.fill((batch_size, 1), self.end_value)
 
             # Trim to leave room for end token.
             inputs = inputs[..., : self.sequence_length - 1]
             inputs = tf.concat([inputs, end_token_id_tensor], axis=-1)
-
-        # Pad to desired length.
-        inputs = inputs.to_tensor(
-            default_value=self.pad_value,
-            shape=(batch_size, self.sequence_length),
-        )
 
         if input_is_1d:
             inputs = tf.squeeze(inputs, axis=0)
