@@ -76,8 +76,6 @@ class DistilBertClassifier(keras.Model):
         **kwargs,
     ):
         inputs = backbone.input
-        if hidden_dim is None:
-            hidden_dim = backbone.hidden_dim
 
         x = backbone(inputs)[:, backbone.cls_token_index, :]
         x = keras.layers.Dense(
