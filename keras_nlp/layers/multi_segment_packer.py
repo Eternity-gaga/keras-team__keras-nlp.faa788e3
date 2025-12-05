@@ -208,25 +208,26 @@ class MultiSegmentPacker(keras.layers.Layer):
         return token_ids, segment_ids
 
     def call(self, inputs):
+        """Pack input segments and compute segment ids."""
+        # Sanitize inputs to a list of tensors with matching rank.
         inputs = self._sanitize_inputs(inputs)
-
-        # If rank 1, add a batch dim.
-        rank_1 = inputs[0].shape.rank == 1
-        if rank_1:
-            inputs = [tf.expand_dims(x, 0) for x in inputs]
-        inputs = [self._convert_dense(x) for x in inputs]
-
-        segments = self._trim_inputs(inputs)
+        # Convert all inputs to rank 2 ragged tensors.
+        segments = [self._convert_dense(x) for x in inputs]
+        # Trim inputs to fit in our sequence length.
+        segments = self._trim_inputs(segments)
+        # Combine segments with start and end values.
         token_ids, segment_ids = self._combine_inputs(segments)
-        # Pad to dense tensor output.
-        shape = tf.cast([-1, self.sequence_length], tf.int64)
-        token_ids = token_ids.to_tensor(
-            shape=shape, default_value=self.pad_value
-        )
-        segment_ids = segment_ids.to_tensor(shape=shape)
-        # Remove the batch dim if added.
-        if rank_1:
-            token_ids = tf.squeeze(token_ids, 0)
-            segment_ids = tf.squeeze(segment_ids, 0)
-
-        return (token_ids, segment_ids)
+        # Pad to desired length.
+        if self.pad_value is not None:
+            pad_value = tf.convert_to_tensor(self.pad_value, dtype=token_ids.dtype)
+            padding = [[0, 0], [0, self.sequence_length - token_ids.shape[1]]]
+            token_ids = tf.pad(token_ids, padding, constant_values=pad_value)
+            segment_ids = tf.pad(segment_ids, padding)
+        else:
+            token_ids = token_ids[:, :self.sequence_length]
+            segment_ids = segment_ids[:, :self.sequence_length]
+        # Convert to dense if needed.
+        if all(isinstance(x, tf.Tensor) for x in inputs):
+            token_ids = token_ids.to_tensor()
+            segment_ids = segment_ids.to_tensor()
+        return token_ids, segment_ids
