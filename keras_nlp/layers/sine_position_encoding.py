@@ -63,28 +63,44 @@ class SinePositionEncoding(keras.layers.Layer):
         self.max_wavelength = max_wavelength
 
     def call(self, inputs):
-        # TODO(jbischof): replace `hidden_size` with`hidden_dim` for consistency
-        # with other layers.
+        """TODO: Implement this function"""
         input_shape = tf.shape(inputs)
-        # length of sequence is the second last dimension of the inputs
-        seq_length = input_shape[-2]
-        hidden_size = input_shape[-1]
-        position = tf.cast(tf.range(seq_length), self.compute_dtype)
-        min_freq = tf.cast(1 / self.max_wavelength, dtype=self.compute_dtype)
-        timescales = tf.pow(
-            min_freq,
-            tf.cast(2 * (tf.range(hidden_size) // 2), self.compute_dtype)
-            / tf.cast(hidden_size, self.compute_dtype),
+        batch_size, sequence_length, feature_size = (
+            input_shape[0],
+            input_shape[1],
+            input_shape[2],
         )
-        angles = tf.expand_dims(position, 1) * tf.expand_dims(timescales, 0)
-        # even indices are sine, odd are cosine
-        cos_mask = tf.cast(tf.range(hidden_size) % 2, self.compute_dtype)
-        sin_mask = 1 - cos_mask
-        # embedding shape is [seq_length, hidden_size]
-        positional_encodings = (
-            tf.sin(angles) * sin_mask + tf.cos(angles) * cos_mask
+    
+        position = tf.cast(tf.range(sequence_length), self.compute_dtype)
+        half_feature_size = feature_size // 2
+        log_wavelength_increment = (
+            tf.math.log(tf.cast(self.max_wavelength, self.compute_dtype))
+            * 2
+            / (tf.cast(feature_size, self.compute_dtype) - 1)
         )
-
+        inverse_frequencies = tf.exp(
+            tf.cast(tf.range(half_feature_size), self.compute_dtype)
+            * -log_wavelength_increment
+        )
+        positional_encodings = tf.expand_dims(
+            position, 1
+        ) * tf.expand_dims(inverse_frequencies, 0)
+    
+        # Concatenate sines and cosines
+        positional_encodings = tf.concat(
+            [
+                tf.sin(positional_encodings),
+                tf.cos(positional_encodings),
+            ],
+            axis=1,
+        )
+    
+        # Handle odd feature_size by truncating
+        if feature_size % 2:
+            positional_encodings = positional_encodings[:, :-1]
+    
+        # Add batch dimension and expand to match input shape
+        positional_encodings = tf.expand_dims(positional_encodings, 0)
         return tf.broadcast_to(positional_encodings, input_shape)
 
     def get_config(self):
