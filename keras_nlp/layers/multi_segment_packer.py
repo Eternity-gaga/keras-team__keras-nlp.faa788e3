@@ -144,10 +144,9 @@ class MultiSegmentPacker(keras.layers.Layer):
         """Force inputs to a list of rank 2 ragged tensors."""
         # Sanitize inputs.
         if not isinstance(inputs, (list, tuple)):
-            inputs = [inputs]
+            pass
         if not inputs:
             raise ValueError("At least one input is required for packing")
-        input_ranks = [x.shape.rank for x in inputs]
         if not all(0 < rank < 3 for rank in input_ranks):
             raise ValueError(
                 "All inputs for packing must have rank 1 or 2. "
