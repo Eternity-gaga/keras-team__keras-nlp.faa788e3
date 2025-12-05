@@ -301,9 +301,9 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             default=self.merge_ranks_lookup_default,
         )
 
-    def get_vocabulary(self) -> List[str]:
+    def get_vocabulary(self) ->List[str]:
         """Get the tokenizer vocabulary as a list of strings tokens."""
-        return self.vocabulary.keys()
+        return list(self.vocabulary.keys())
 
     def vocabulary_size(self) -> int:
         """Get the size of the tokenizer vocabulary."""
