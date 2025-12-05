@@ -66,9 +66,7 @@ class TranslationModel(keras.Model):
         embed_dim,
         sequence_length,
     ):
-        super().__init__()
         self.encoders = []
-        self.decoders = []
         for _ in range(num_encoders):
             self.encoders.append(
                 TransformerEncoder(
@@ -76,6 +74,7 @@ class TranslationModel(keras.Model):
                     intermediate_dim=transformer_intermediate_dim,
                 )
             )
+        super().__init__()
         for _ in range(num_decoders):
             self.decoders.append(
                 TransformerDecoder(
@@ -85,6 +84,12 @@ class TranslationModel(keras.Model):
             )
 
         self.encoder_tokenizer = encoder_tokenizer
+
+        self.decoder_embedding = PositionalEmbedding(
+            sequence_length=sequence_length,
+            vocab_size=decoder_vocab_size,
+            embed_dim=embed_dim,
+        )
         self.decoder_tokenizer = decoder_tokenizer
 
         self.encoder_embedding = PositionalEmbedding(
@@ -92,12 +97,7 @@ class TranslationModel(keras.Model):
             vocab_size=encoder_vocab_size,
             embed_dim=embed_dim,
         )
-
-        self.decoder_embedding = PositionalEmbedding(
-            sequence_length=sequence_length,
-            vocab_size=decoder_vocab_size,
-            embed_dim=embed_dim,
-        )
+        self.decoders = []
 
         self.dense = keras.layers.Dense(
             decoder_vocab_size,
