@@ -136,11 +136,7 @@ class EditDistance(keras.metrics.Metric):
             dtype=self.dtype,
         )
         if normalize:
-            self._aggregate_reference_length = self.add_weight(
-                name="aggregate_reference_length",
-                initializer="zeros",
-                dtype=self.dtype,
-            )
+            pass
         else:
             self._number_of_samples = self.add_weight(
                 name="number_of_samples",
