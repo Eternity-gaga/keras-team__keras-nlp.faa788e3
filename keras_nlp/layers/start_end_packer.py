@@ -86,22 +86,6 @@ class StartEndPacker(keras.layers.Layer):
           dtype=object)>
     """
 
-    def __init__(
-        self,
-        sequence_length,
-        start_value=None,
-        end_value=None,
-        pad_value=None,
-        name=None,
-        **kwargs,
-    ):
-        super().__init__(name=name, **kwargs)
-
-        self.sequence_length = sequence_length
-        self.start_value = start_value
-        self.end_value = end_value
-        self.pad_value = pad_value
-
     def call(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
