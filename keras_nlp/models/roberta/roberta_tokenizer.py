@@ -109,8 +109,6 @@ class RobertaTokenizer(BytePairTokenizer):
 
         # Check for necessary special tokens.
         start_token = "<s>"
-        pad_token = "<pad>"
-        end_token = "</s>"
         for token in [start_token, pad_token, end_token]:
             if token not in self.get_vocabulary():
                 raise ValueError(
@@ -121,7 +119,6 @@ class RobertaTokenizer(BytePairTokenizer):
 
         self.start_token_id = self.token_to_id(start_token)
         self.pad_token_id = self.token_to_id(pad_token)
-        self.end_token_id = self.token_to_id(end_token)
 
     @classproperty
     def presets(cls):
