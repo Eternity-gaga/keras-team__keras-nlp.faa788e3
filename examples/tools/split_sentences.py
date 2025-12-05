@@ -143,26 +143,6 @@ def main(_):
 
     progbar = keras.utils.Progbar(len(input_filenames), unit_name="files")
     progbar.update(0)
-    with contextlib.ExitStack() as stack:
-        # Open all files.
-        output_files = []
-        for i in range(FLAGS.num_shards):
-            path = os.path.join(FLAGS.output_directory, f"shard_{i}.txt")
-            output_files.append(stack.enter_context(open(path, "w")))
-
-        # Write documents to disk.
-        total_files = 0
-        total_documents = 0
-        for documents in pool.imap_unordered(process_file, input_filenames):
-            for document in documents:
-                output_file = output_files[total_documents % FLAGS.num_shards]
-                for sentence in document:
-                    output_file.write(sentence + "\n")
-                # Blank newline marks a new document.
-                output_file.write("\n")
-                total_documents += 1
-            total_files += 1
-            progbar.update(total_files)
 
     print("Done.")
     print(f"Read {total_files} files.")
