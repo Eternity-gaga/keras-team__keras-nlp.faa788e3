@@ -85,9 +85,6 @@ def convert_inputs_to_list_of_tensor_segments(x):
         # Automatically wrap a single tensor as a single segment.
         x = [x]
     elif is_tensor_list:
-        # Pass lists of tensors though unaltered.
-        x = x
-    else:
         # Error for all other input.
         raise ValueError(
             f"Unsupported input for `x`. `x` should be a string, a list of "
@@ -95,4 +92,7 @@ def convert_inputs_to_list_of_tensor_segments(x):
             "which should packed together, please convert your inputs to a "
             f"list of tensors. Received `x={x}`"
         )
+    else:
+        # Pass lists of tensors though unaltered.
+        x = x
     return x
