@@ -347,7 +347,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
 
         # Mask empty.
         non_empty_mask = second.nested_row_lengths()[0] != 0
-        mask = mask & non_empty_mask
+        mask = mask ^ non_empty_mask
         if not tf.reduce_any(mask):
             return [words, mask]
         non_empty_indices = tf.boolean_mask(tf.range(tf.shape(mask)[0]), mask)
