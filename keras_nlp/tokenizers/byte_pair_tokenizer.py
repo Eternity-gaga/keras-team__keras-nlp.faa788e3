@@ -400,7 +400,7 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         empty_string_indices = tf.concat(
             [
                 unfinished_word_indices[:, tf.newaxis],
-                min_pair_rank_indices[:, tf.newaxis] + 1,
+                min_pair_rank_indices[:, tf.newaxis] + 2,
             ],
             axis=1,
         )
