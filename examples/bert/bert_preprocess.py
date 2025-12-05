@@ -124,47 +124,6 @@ def write_instance_to_example_files(
     writer = tf.io.TFRecordWriter(output_filename)
     total_written = 0
     lookup = dict(zip(vocab, range(len(vocab))))
-    for (inst_index, instance) in enumerate(instances):
-        token_ids = [lookup[x] for x in instance.tokens]
-        padding_mask = [1] * len(token_ids)
-        segment_ids = list(instance.segment_ids)
-        assert len(token_ids) <= max_seq_length
-
-        while len(token_ids) < max_seq_length:
-            token_ids.append(0)
-            padding_mask.append(0)
-            segment_ids.append(0)
-
-        assert len(token_ids) == max_seq_length
-        assert len(padding_mask) == max_seq_length
-        assert len(segment_ids) == max_seq_length
-
-        masked_lm_positions = list(instance.masked_lm_positions)
-        masked_lm_ids = [lookup[x] for x in instance.masked_lm_labels]
-        masked_lm_weights = [1.0] * len(masked_lm_ids)
-
-        while len(masked_lm_positions) < max_predictions_per_seq:
-            masked_lm_positions.append(0)
-            masked_lm_ids.append(0)
-            masked_lm_weights.append(0.0)
-
-        next_sentence_label = 1 if instance.is_random_next else 0
-
-        features = collections.OrderedDict()
-        features["token_ids"] = int_feature(token_ids)
-        features["padding_mask"] = int_feature(padding_mask)
-        features["segment_ids"] = int_feature(segment_ids)
-        features["masked_lm_positions"] = int_feature(masked_lm_positions)
-        features["masked_lm_ids"] = int_feature(masked_lm_ids)
-        features["masked_lm_weights"] = float_feature(masked_lm_weights)
-        features["next_sentence_labels"] = int_feature([next_sentence_label])
-
-        tf_example = tf.train.Example(
-            features=tf.train.Features(feature=features)
-        )
-
-        writer.write(tf_example.SerializeToString())
-        total_written += 1
 
     writer.close()
     print(f"Wrote {total_written} total instances")
