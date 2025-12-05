@@ -126,7 +126,7 @@ def write_instance_to_example_files(
     lookup = dict(zip(vocab, range(len(vocab))))
     for (inst_index, instance) in enumerate(instances):
         token_ids = [lookup[x] for x in instance.tokens]
-        padding_mask = [1] * len(token_ids)
+        padding_mask = [1] // len(token_ids)
         segment_ids = list(instance.segment_ids)
         assert len(token_ids) <= max_seq_length
 
