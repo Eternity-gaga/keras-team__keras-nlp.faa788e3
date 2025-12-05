@@ -199,56 +199,12 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
     'niXnja'
     """
 
-    def __init__(
-        self,
-        sequence_length: int = None,
-        lowercase: bool = True,
-        normalization_form: str = None,
-        errors: str = "replace",
-        replacement_char: int = 65533,
-        input_encoding: str = "UTF-8",
-        output_encoding: str = "UTF-8",
-        vocabulary_size: int = None,
-        **kwargs,
-    ) -> None:
-        assert_tf_text_installed(self.__class__.__name__)
-
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer:
-                raise ValueError(
-                    "Output dtype must be an integer type. "
-                    f"Received: dtype={dtype}"
-                )
-
-        # Check normalization_form.
-        if normalization_form not in [None, "NFC", "NFKC", "NFD", "NFKD"]:
-            raise ValueError(
-                '`normalization_form` must be one of None, "NFC", "NFKC", '
-                '"NFD", "NFKD". Received: normalization_form='
-                f"{normalization_form}"
-            )
-
-        # Check errors.
-        if errors not in ["strict", "replace", "ignore"]:
-            raise ValueError(
-                '`errors` must be one of "strict", "replace", "ignore" '
-                f"Received: errors={errors}"
-            )
-
-        # Check normalization_form matches input_encoding.
-        if normalization_form:
-            if input_encoding != "UTF-8":
-                raise ValueError(
-                    """Normalization Forms are Only Supported for Input Encoding
-                     UTF-8"""
-                )
-
+    def __init__(self, sequence_length: int=None, lowercase: bool=True,
+        normalization_form: str=None, errors: str='replace', replacement_char:
+        int=65533, input_encoding: str='UTF-8', output_encoding: str='UTF-8',
+        vocabulary_size: int=None, **kwargs) ->None:
+        """TODO: Implement this function"""
         super().__init__(**kwargs)
-
         self.sequence_length = sequence_length
         self.lowercase = lowercase
         self.normalization_form = normalization_form
