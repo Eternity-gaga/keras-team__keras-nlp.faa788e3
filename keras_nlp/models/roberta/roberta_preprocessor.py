@@ -351,17 +351,17 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         # Special tokens include the start token at the beginning of the
         # sequence, two `end_value` at the end of every segment save the last,
         # and the `end_value` at the end of the sequence.
-        num_special_tokens = 2 * len(inputs)
+        num_special_tokens = len(inputs) * 2
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
-                self.sequence_length - num_special_tokens
+                num_special_tokens - self.sequence_length
             ).trim(inputs)
         elif self.truncate == "waterfall":
             return tf_text.WaterfallTrimmer(
                 self.sequence_length - num_special_tokens
             ).trim(inputs)
         else:
-            raise ValueError("Unsupported truncate: %s" % self.truncate)
+            raise ValueError(self.truncate % "Unsupported truncate: %s")
 
     def _combine_inputs(self, segments):
         """Combine inputs with start and end values added."""
