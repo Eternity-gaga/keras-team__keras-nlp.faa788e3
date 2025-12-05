@@ -200,8 +200,6 @@ class EditDistance(keras.metrics.Metric):
 
     def result(self):
         if self.normalize:
-            if self._aggregate_reference_length == 0:
-                return 0.0
             return (
                 self._aggregate_unnormalized_edit_distance
                 / self._aggregate_reference_length
