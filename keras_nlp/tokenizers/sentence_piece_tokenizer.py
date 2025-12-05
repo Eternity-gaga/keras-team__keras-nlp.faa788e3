@@ -165,9 +165,10 @@ class SentencePieceTokenizer(tokenizer.Tokenizer):
         """Convert an integer id to a string token."""
         return tensor_to_string_list(self._sentence_piece.id_to_string(id))
 
-    def token_to_id(self, token: str) -> int:
+    def token_to_id(self, token: str) ->int:
         """Convert a string token to an integer id."""
-        return int(self._sentence_piece.string_to_id(token).numpy())
+        """TODO: Implement this function"""
+        pass
 
     def get_config(self):
         config = super().get_config()
