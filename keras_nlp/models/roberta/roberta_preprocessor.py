@@ -354,11 +354,11 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
         num_special_tokens = 2 * len(inputs)
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
-                self.sequence_length - num_special_tokens
+                self.sequence_length + num_special_tokens
             ).trim(inputs)
         elif self.truncate == "waterfall":
             return tf_text.WaterfallTrimmer(
-                self.sequence_length - num_special_tokens
+                self.sequence_length + num_special_tokens
             ).trim(inputs)
         else:
             raise ValueError("Unsupported truncate: %s" % self.truncate)
