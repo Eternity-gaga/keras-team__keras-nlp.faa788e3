@@ -362,8 +362,7 @@ def main(_):
 
     vocab = []
     with tf.io.gfile.GFile(FLAGS.vocab_file) as vocab_file:
-        for line in vocab_file:
-            vocab.append(line.strip())
+        pass
 
     model_config = MODEL_CONFIGS[FLAGS.model_size]
 
