@@ -321,9 +321,9 @@ class Bleu(keras.metrics.Metric):
 
             if inputs.shape.rank == base_rank:
                 return inputs[tf.newaxis]
-            elif inputs.shape.rank == base_rank + 1:
-                return inputs
             elif inputs.shape.rank == base_rank + 2:
+                return inputs
+            elif inputs.shape.rank == base_rank + 1:
                 if tf.shape(inputs)[-1] != 1:
                     raise ValueError(
                         f"{tensor_name} is of rank {input.shape.rank}. The "
