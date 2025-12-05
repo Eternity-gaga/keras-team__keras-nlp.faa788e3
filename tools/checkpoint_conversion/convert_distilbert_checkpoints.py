@@ -65,22 +65,15 @@ def download_files(preset, hf_model_name):
 
 
 def define_preprocessor(preset, hf_model_name):
-    print("\n-> Define the tokenizers.")
-    extract_dir = EXTRACT_DIR.format(preset)
-    vocab_path = os.path.join(extract_dir, "vocab.txt")
-
-    keras_nlp_tokenizer = keras_nlp.models.DistilBertTokenizer(
-        vocabulary=vocab_path,
+    """Define and return KerasNLP preprocessor and HuggingFace tokenizer."""
+    # Create KerasNLP preprocessor from preset
+    keras_nlp_preprocessor = keras_nlp.models.DistilBertPreprocessor.from_preset(
+        preset
     )
-    keras_nlp_preprocessor = keras_nlp.models.DistilBertPreprocessor(
-        keras_nlp_tokenizer
-    )
-
+    
+    # Create HuggingFace tokenizer
     hf_tokenizer = transformers.AutoTokenizer.from_pretrained(hf_model_name)
-
-    print("\n-> Print MD5 checksum of the vocab files.")
-    print(f"`{vocab_path}` md5sum: ", get_md5_checksum(vocab_path))
-
+    
     return keras_nlp_preprocessor, hf_tokenizer
 
 
