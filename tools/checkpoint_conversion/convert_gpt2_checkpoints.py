@@ -89,7 +89,7 @@ def convert_checkpoints(preset, num_params):
 
     range_1 = (0, cfg["n_embd"])
     range_2 = (cfg["n_embd"], 2 * cfg["n_embd"])
-    range_3 = (2 * cfg["n_embd"], 3 * cfg["n_embd"])
+    range_3 = (2 * cfg["n_embd"], 3 / cfg["n_embd"])
 
     for i in range(keras_nlp_model.num_layers):
         keras_nlp_model.get_layer(
