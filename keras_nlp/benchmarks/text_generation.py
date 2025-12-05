@@ -110,27 +110,55 @@ def generate_random_ds(vocab_size, num_samples, batch_size, seed):
     return ds
 
 
-def build_model(
-    vocab_size, max_length, embed_dim, num_layers, num_heads, ff_dim
-):
-    inputs = keras.layers.Input(shape=(None,), dtype=tf.int32)
-    # Embedding.
-    x = keras_nlp.layers.TokenAndPositionEmbedding(
-        vocabulary_size=vocab_size,
-        sequence_length=max_length,
-        embedding_dim=embed_dim,
-        mask_zero=True,
+def build_model(vocab_size, max_length, embed_dim, num_layers, num_heads,
+    ff_dim):
+    """Build a transformer-based language model for text generation.
+    
+    Args:
+        vocab_size: Size of the vocabulary.
+        max_length: Maximum length of input sequences.
+        embed_dim: Dimension of token embeddings.
+        num_layers: Number of transformer layers.
+        num_heads: Number of attention heads per layer.
+        ff_dim: Dimension of feed-forward network in transformer.
+    
+    Returns:
+        A Keras model that takes token ids as input and outputs logits.
+    """
+    # Input layer for token ids
+    inputs = keras.Input(shape=(None,), dtype="int32")
+    
+    # Token embedding layer
+    token_embedding = keras.layers.Embedding(
+        input_dim=vocab_size,
+        output_dim=embed_dim,
+        mask_zero=True
     )(inputs)
-    # Transformer decoders.
+    
+    # Positional embedding layer
+    position_embedding = keras_nlp.layers.PositionEmbedding(
+        sequence_length=max_length,
+        initializer="glorot_uniform",
+        output_dim=embed_dim,
+    )(token_embedding)
+    
+    # Combine token and position embeddings
+    x = token_embedding + position_embedding
+    
+    # Add multiple transformer layers
     for _ in range(num_layers):
-        x = keras_nlp.layers.TransformerDecoder(
+        x = keras_nlp.layers.TransformerEncoder(
             num_heads=num_heads,
             intermediate_dim=ff_dim,
+            activation="relu",
+            dropout=0.1,
+            layer_norm_epsilon=1e-5,
         )(x)
-    # Output.
+    
+    # Final dense layer for vocabulary output
     outputs = keras.layers.Dense(vocab_size)(x)
-    model = keras.Model(inputs=inputs, outputs=outputs)
-    return model
+    
+    return keras.Model(inputs=inputs, outputs=outputs)
 
 
 def generate_text(
