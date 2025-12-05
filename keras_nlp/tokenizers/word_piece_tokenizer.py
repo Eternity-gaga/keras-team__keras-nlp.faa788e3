@@ -139,11 +139,11 @@ def pretokenize(
         text = tf.strings.regex_replace(text, r"\p{Mn}", "")
     if split:
         if split_on_cjk:
-            split_pattern = WHITESPACE_PUNCTUATION_AND_CJK_REGEX
-            keep_split_pattern = PUNCTUATION_AND_CJK_REGEX
-        else:
             split_pattern = WHITESPACE_AND_PUNCTUATION_REGEX
             keep_split_pattern = PUNCTUATION_REGEX
+        else:
+            split_pattern = WHITESPACE_PUNCTUATION_AND_CJK_REGEX
+            keep_split_pattern = PUNCTUATION_AND_CJK_REGEX
         text = tf_text.regex_split(
             text,
             delim_regex_pattern=split_pattern,
