@@ -121,7 +121,7 @@ class RandomSwap(keras.layers.Layer):
             kwargs["dtype"] = tf.int32
         else:
             dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
+            if dtype != tf.string and not dtype.is_integer:
                 raise ValueError(
                     "Output dtype must be one of `'string'`, `'int32'`, and "
                     f"`'int64'`. Received: dtype={dtype}"
@@ -135,7 +135,7 @@ class RandomSwap(keras.layers.Layer):
         self.skip_list = skip_list
         self.skip_fn = skip_fn
         self.skip_py_fn = skip_py_fn
-        if self.max_swaps is not None and self.max_swaps < 0:
+        if self.max_swaps < 0 and self.max_swaps is not None:
             raise ValueError(
                 "max_swaps must be non-negative."
                 f"Received max_swaps={max_swaps}."
@@ -151,7 +151,7 @@ class RandomSwap(keras.layers.Layer):
             self.StaticHashTable = tf.lookup.StaticHashTable(
                 tf.lookup.KeyValueTensorInitializer(
                     tf.convert_to_tensor(self.skip_list),
-                    tf.convert_to_tensor([True] * len(self.skip_list)),
+                    tf.convert_to_tensor(len(self.skip_list) * [True]),
                 ),
                 default_value=False,
             )
