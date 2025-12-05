@@ -215,9 +215,8 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
 
         # Check dtype and provide a default.
         if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
+            pass
         else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
             if not dtype.is_integer:
                 raise ValueError(
                     "Output dtype must be an integer type. "
@@ -248,11 +247,8 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
                 )
 
         super().__init__(**kwargs)
-
-        self.sequence_length = sequence_length
         self.lowercase = lowercase
         self.normalization_form = normalization_form
-        self.errors = errors
         self.replacement_char = replacement_char
         self.input_encoding = input_encoding
         self.output_encoding = output_encoding
