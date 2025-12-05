@@ -34,7 +34,7 @@ from keras_nlp.utils.python_utils import format_docstring
 
 
 @keras.utils.register_keras_serializable(package="keras_nlp")
-class XLMRobertaPreprocessor(keras.layers.Layer):
+class XLMRobertaPreprocessor():
     """XLM-RoBERTa preprocessing layer.
 
     This preprocessing layer will do three things:
