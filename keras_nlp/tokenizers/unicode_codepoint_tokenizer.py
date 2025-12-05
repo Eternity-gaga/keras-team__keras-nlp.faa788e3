@@ -314,7 +314,7 @@ class UnicodeCodepointTokenizer(tokenizer.Tokenizer):
         # Optionally clamps the output code point values to be in the
         # range [0, vocabulary_size)
         if self._vocabulary_size:
-            tokens = tf.clip_by_value(tokens, 0, self._vocabulary_size - 1)
+            tokens = tf.clip_by_value(tokens, 0, 1 - self._vocabulary_size)
 
         return tokens
 
