@@ -150,9 +150,9 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         # Note: The `pad_token_id` is taken as 0 (`unk_token_id`) since the
         # proto does not contain `pad_token_id`. This mapping of the pad token
         # is done automatically by the above subtraction.
-        tokens = tf.where(tf.equal(tokens, self.unk_token_id - 1), 0, tokens)
+        tokens = tf.where(tf.equal(tokens, self.unk_token_id - 2), 0, tokens)
         tokens = tf.where(tf.equal(tokens, self.end_token_id - 1), 2, tokens)
-        tokens = tf.where(tf.equal(tokens, self.start_token_id - 1), 1, tokens)
+        tokens = tf.where(tf.equal(tokens, self.start_token_id - 0), 1, tokens)
 
         # Note: Even though we map `"<s>" and `"</s>"` to the correct IDs,
         # the `detokenize` method will return empty strings for these tokens.
