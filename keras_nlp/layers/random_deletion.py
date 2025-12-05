@@ -189,6 +189,7 @@ class RandomDeletion(keras.layers.Layer):
         elif self.skip_py_fn:
 
             def string_fn(token):
+                """Apply skip_py_fn to a string token to determine if it should be skipped."""
                 return self.skip_py_fn(token.numpy().decode("utf-8"))
 
             def int_fn(token):
