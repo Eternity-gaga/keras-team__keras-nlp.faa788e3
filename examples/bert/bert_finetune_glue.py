@@ -66,42 +66,31 @@ flags.DEFINE_bool(
 
 
 def load_data(task_name):
-    if task_name in ("cola", "sst2"):
-        feature_names = ("sentence",)
-    elif task_name in ("mrpc", "stsb", "rte", "wnli"):
-        feature_names = ("sentence1", "sentence2")
-    elif task_name in ("mnli", "mnli_matched", "mnli_mismatched"):
-        feature_names = ("premise", "hypothesis")
-    elif task_name in "qnli":
-        feature_names = ("question", "sentence")
-    elif task_name in "qqp":
-        feature_names = ("question1", "question2")
+    """Load the specified GLUE task dataset from TensorFlow Datasets.
+    
+    Args:
+        task_name: Name of the GLUE task to load (e.g., "mrpc", "mnli", etc.)
+        
+    Returns:
+        A tuple of (train_ds, test_ds, validation_ds) tf.data.Dataset objects
+    """
+    # Load the dataset from TFDS
+    if task_name == "mnli":
+        # MNLI has matched and mismatched validation sets
+        train_ds = tfds.load("glue/mnli", split="train")
+        validation_ds = tfds.load("glue/mnli", split="validation_matched")
+        test_ds = tfds.load("glue/mnli", split="test_matched")
+    elif task_name == "ax":
+        # AX is a diagnostic dataset that uses MNLI format
+        train_ds = tfds.load("glue/mnli", split="train")
+        validation_ds = tfds.load("glue/ax", split="test")
+        test_ds = tfds.load("glue/ax", split="test")
     else:
-        raise ValueError(f"Unknown task_name {task_name}.")
-
-    test_suffix = ""
-    if task_name in ("mnli", "mnli_matched"):
-        # For "mnli", just run default to "mnli_matched".
-        task_name = "mnli"
-        test_suffix = "_matched"
-    elif task_name in ("mnli_mismatched",):
-        task_name = "mnli"
-        test_suffix = "_mismatched"
-
-    def split_features(x):
-        features = tuple([x[name] for name in feature_names])
-        labels = x["label"]
-        return features, labels
-
-    train_ds, test_ds, validation_ds = tfds.load(
-        f"glue/{task_name}",
-        split=["train", "test" + test_suffix, "validation" + test_suffix],
-    )
-    train_ds = train_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
-    test_ds = test_ds.map(split_features, num_parallel_calls=tf.data.AUTOTUNE)
-    validation_ds = validation_ds.map(
-        split_features, num_parallel_calls=tf.data.AUTOTUNE
-    )
+        # Standard GLUE task loading
+        train_ds = tfds.load(f"glue/{task_name}", split="train")
+        validation_ds = tfds.load(f"glue/{task_name}", split="validation")
+        test_ds = tfds.load(f"glue/{task_name}", split="test")
+    
     return train_ds, test_ds, validation_ds
 
 
