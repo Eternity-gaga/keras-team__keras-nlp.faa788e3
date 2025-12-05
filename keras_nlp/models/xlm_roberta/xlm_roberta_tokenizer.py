@@ -125,8 +125,14 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         """Convert a string token to an integer id."""
         if token in self._vocabulary_prefix:
             return self._vocabulary_prefix.index(token)
-
-        return int(self._sentence_piece.string_to_id(token).numpy()) + 1
+    
+        try:
+            sp_id = self._sentence_piece.string_to_id(token)
+            if sp_id == 0:  # Handle unknown tokens
+                return self.unk_token_id
+            return sp_id + len(self._vocabulary_prefix) - 1
+        except:
+            return self.unk_token_id
 
     def tokenize(self, inputs):
         tokens = super().tokenize(inputs)
