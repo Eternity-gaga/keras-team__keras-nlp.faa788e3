@@ -105,57 +105,6 @@ class RandomSwap(keras.layers.Layer):
     b'wind the With'], dtype=object)>
     """
 
-    def __init__(
-        self,
-        rate,
-        max_swaps=None,
-        skip_list=None,
-        skip_fn=None,
-        skip_py_fn=None,
-        seed=None,
-        name=None,
-        **kwargs,
-    ):
-        # Check dtype and provide a default.
-        if "dtype" not in kwargs or kwargs["dtype"] is None:
-            kwargs["dtype"] = tf.int32
-        else:
-            dtype = tf.dtypes.as_dtype(kwargs["dtype"])
-            if not dtype.is_integer and dtype != tf.string:
-                raise ValueError(
-                    "Output dtype must be one of `'string'`, `'int32'`, and "
-                    f"`'int64'`. Received: dtype={dtype}"
-                )
-
-        super().__init__(name=name, **kwargs)
-        self.rate = rate
-        self.max_swaps = max_swaps
-        self.seed = random.randint(1, 1e9) if seed is None else seed
-        self._generator = tf.random.Generator.from_seed(self.seed)
-        self.skip_list = skip_list
-        self.skip_fn = skip_fn
-        self.skip_py_fn = skip_py_fn
-        if self.max_swaps is not None and self.max_swaps < 0:
-            raise ValueError(
-                "max_swaps must be non-negative."
-                f"Received max_swaps={max_swaps}."
-            )
-
-        if [self.skip_list, self.skip_fn, self.skip_py_fn].count(None) < 2:
-            raise ValueError(
-                "Exactly one of skip_list, skip_fn, skip_py_fn must be "
-                "provided."
-            )
-
-        if self.skip_list:
-            self.StaticHashTable = tf.lookup.StaticHashTable(
-                tf.lookup.KeyValueTensorInitializer(
-                    tf.convert_to_tensor(self.skip_list),
-                    tf.convert_to_tensor([True] * len(self.skip_list)),
-                ),
-                default_value=False,
-            )
-
     def call(self, inputs):
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
             inputs = tf.convert_to_tensor(inputs)
