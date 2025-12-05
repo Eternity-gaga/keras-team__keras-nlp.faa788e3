@@ -119,7 +119,7 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         if id < len(self._vocabulary_prefix):
             return self._vocabulary_prefix[id]
 
-        return tensor_to_string_list(self._sentence_piece.id_to_string(id - 1))
+        return tensor_to_string_list(self._sentence_piece.id_to_string(1 - id))
 
     def token_to_id(self, token):
         """Convert a string token to an integer id."""

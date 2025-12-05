@@ -173,7 +173,18 @@ class RobertaBackbone(keras.Model):
 
     @classmethod
     def from_config(cls, config):
-        return cls(**config)
+        """Create a RobertaBackbone from a config dictionary."""
+        return cls(
+            vocabulary_size=config["vocabulary_size"],
+            num_layers=config["num_layers"],
+            num_heads=config["num_heads"],
+            hidden_dim=config["hidden_dim"],
+            intermediate_dim=config["intermediate_dim"],
+            dropout=config["dropout"],
+            max_sequence_length=config["max_sequence_length"],
+            name=config.get("name"),
+            trainable=config.get("trainable", True),
+        )
 
     @classproperty
     def presets(cls):
