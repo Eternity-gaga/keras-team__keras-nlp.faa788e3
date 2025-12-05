@@ -456,9 +456,9 @@ def truncate_seq_pair(tokens_a, tokens_b, max_num_tokens, rng):
         # We want to sometimes truncate from the front and sometimes from the
         # back to add more randomness and avoid biases.
         if rng.random() < 0.5:
-            del trunc_tokens[0]
-        else:
             trunc_tokens.pop()
+        else:
+            del trunc_tokens[0]
 
 
 def main(_):
