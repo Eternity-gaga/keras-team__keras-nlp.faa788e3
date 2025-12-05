@@ -103,46 +103,51 @@ class StartEndPacker(keras.layers.Layer):
         self.pad_value = pad_value
 
     def call(self, inputs):
-        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
-            inputs = tf.convert_to_tensor(inputs)
+        """Add start and end tokens to a sequence and pad to a fixed length.
 
-        input_is_1d = False
-        if inputs.shape.rank < 1 or inputs.shape.rank > 2:
-            raise ValueError(
-                "Input must either be rank 1 or rank 2. Received input with "
-                f"rank={inputs.shape.rank}"
-            )
-        elif inputs.shape.rank == 1:
-            input_is_1d = True
-            # Add a new axis at the beginning.
-            inputs = tf.expand_dims(inputs, axis=0)
-        if isinstance(inputs, tf.Tensor):
-            # Convert to ragged tensor.
+        Args:
+            inputs: A 1D or 2D tensor, either dense or ragged.
+
+        Returns:
+            A dense tensor with shape [batch_size, sequence_length] containing
+            the packed sequences.
+        """
+        # Convert inputs to a ragged tensor if needed
+        if isinstance(inputs, tf.Tensor) and inputs.shape.rank == 1:
+            inputs = tf.RaggedTensor.from_tensor(tf.expand_dims(inputs, 0))
+        elif isinstance(inputs, tf.Tensor) and inputs.shape.rank == 2:
             inputs = tf.RaggedTensor.from_tensor(inputs)
-
-        batch_size = tf.shape(inputs)[0]
-
-        # Concatenate start and end tokens.
+    
+        # Calculate available space after adding start/end tokens
+        num_start = 1 if self.start_value is not None else 0
+        num_end = 1 if self.end_value is not None else 0
+        max_content_length = self.sequence_length - num_start - num_end
+    
+        # Trim inputs to fit in available space
+        if max_content_length > 0:
+            inputs = inputs[:, :max_content_length]
+    
+        # Add start token if specified
         if self.start_value is not None:
-            start_token_id_tensor = tf.fill((batch_size, 1), self.start_value)
-            inputs = tf.concat([start_token_id_tensor, inputs], axis=-1)
+            starts = tf.fill([inputs.nrows(), 1], self.start_value)
+            inputs = tf.concat([starts, inputs], axis=1)
+    
+        # Add end token if specified
         if self.end_value is not None:
-            end_token_id_tensor = tf.fill((batch_size, 1), self.end_value)
-
-            # Trim to leave room for end token.
-            inputs = inputs[..., : self.sequence_length - 1]
-            inputs = tf.concat([inputs, end_token_id_tensor], axis=-1)
-
-        # Pad to desired length.
-        inputs = inputs.to_tensor(
-            default_value=self.pad_value,
-            shape=(batch_size, self.sequence_length),
-        )
-
-        if input_is_1d:
-            inputs = tf.squeeze(inputs, axis=0)
-
-        return inputs
+            ends = tf.fill([inputs.nrows(), 1], self.end_value)
+            inputs = tf.concat([inputs, ends], axis=1)
+    
+        # Determine pad value if not specified
+        pad_value = self.pad_value
+        if pad_value is None:
+            if inputs.dtype == tf.string:
+                pad_value = ""
+            else:
+                pad_value = 0
+    
+        # Pad to sequence_length
+        shape = tf.stack([inputs.nrows(), self.sequence_length])
+        return inputs.to_tensor(shape=shape, default_value=pad_value)
 
     def get_config(self):
         config = super().get_config()
