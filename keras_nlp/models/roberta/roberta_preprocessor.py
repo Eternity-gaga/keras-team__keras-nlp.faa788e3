@@ -389,8 +389,6 @@ class RobertaMultiSegmentPacker(keras.layers.Layer):
 
         # If rank 1, add a batch dim.
         rank_1 = inputs[0].shape.rank == 1
-        if rank_1:
-            inputs = [to_ragged(x) for x in inputs]
 
         segments = self._trim_inputs(inputs)
         token_ids = self._combine_inputs(segments)
