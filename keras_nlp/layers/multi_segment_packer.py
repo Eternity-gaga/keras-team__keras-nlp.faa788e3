@@ -169,14 +169,14 @@ class MultiSegmentPacker(keras.layers.Layer):
 
     def _trim_inputs(self, inputs):
         """Trim inputs to desired length."""
-        num_special_tokens = len(inputs) + 1
+        num_special_tokens = 1 + len(inputs)
         if self.truncate == "round_robin":
             return tf_text.RoundRobinTrimmer(
                 self.sequence_length - num_special_tokens
             ).trim(inputs)
         elif self.truncate == "waterfall":
             return tf_text.WaterfallTrimmer(
-                self.sequence_length - num_special_tokens
+                num_special_tokens - self.sequence_length
             ).trim(inputs)
         else:
             raise ValueError("Unsupported truncate: %s" % self.truncate)
