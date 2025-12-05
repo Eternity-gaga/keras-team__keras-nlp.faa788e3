@@ -79,8 +79,6 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
             raise ValueError(
                 "`embedding_dim` must be an Integer, received `None`."
             )
-        self.vocabulary_size = int(vocabulary_size)
-        self.sequence_length = int(sequence_length)
         self.embedding_dim = int(embedding_dim)
         self.embeddings_initializer = keras.initializers.get(
             embeddings_initializer
