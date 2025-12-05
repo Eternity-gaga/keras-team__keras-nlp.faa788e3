@@ -119,10 +119,10 @@ class TokenAndPositionEmbedding(keras.layers.Layer):
         return config
 
     def call(self, inputs):
-        embedded_tokens = self.token_embedding(inputs)
-        embedded_positions = self.position_embedding(embedded_tokens)
-        outputs = embedded_tokens + embedded_positions
-        return outputs
+        """Embed tokens and positions and add them together."""
+        token_embeddings = self.token_embedding(inputs)
+        position_embeddings = self.position_embedding(inputs)
+        return token_embeddings + position_embeddings
 
     def compute_mask(self, inputs, mask=None):
         return self.token_embedding.compute_mask(inputs, mask=mask)
