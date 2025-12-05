@@ -183,19 +183,20 @@ class MaskedLMHead(keras.layers.Layer):
             Masked out sequence tensor of shape (batch_size * num_predictions,
             `hidden_dim`).
         """
-        sequence_shape = tf.shape(sequence_tensor)
-        batch_size, seq_length = sequence_shape[0], sequence_shape[1]
-        width = sequence_tensor.shape.as_list()[2] or sequence_shape[2]
+        batch_size = tf.shape(sequence_tensor)[0]
+        seq_length = tf.shape(sequence_tensor)[1]
+        hidden_dim = sequence_tensor.shape[2]
 
-        flat_offsets = tf.reshape(
-            tf.range(0, batch_size, dtype=tf.int32) * seq_length, [-1, 1]
+        # Create flat indices for gathering
+        batch_indices = tf.reshape(
+            tf.range(batch_size, dtype=positions.dtype), [batch_size, 1]
         )
+        batch_indices = tf.tile(batch_indices, [1, tf.shape(positions)[1]])
+        flat_offsets = batch_indices * seq_length
         flat_positions = tf.reshape(positions + flat_offsets, [-1])
-        flat_sequence_tensor = tf.reshape(
-            sequence_tensor, [batch_size * seq_length, width]
-        )
+        flat_sequence_tensor = tf.reshape(sequence_tensor, [-1, hidden_dim])
         output_tensor = tf.gather(flat_sequence_tensor, flat_positions)
-
+    
         return output_tensor
 
 
