@@ -506,8 +506,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
             inputs = tf.convert_to_tensor(inputs)
 
         scalar_input = inputs.shape.rank == 0
-        if scalar_input:
-            inputs = tf.expand_dims(inputs, 0)
 
         unicode_text = tf.strings.reduce_join(
             self.id_to_token_map.lookup(inputs), axis=-1
