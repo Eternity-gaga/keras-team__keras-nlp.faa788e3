@@ -97,47 +97,19 @@ class MLMHead(keras.layers.Layer):
      - [Press and Wolf, 2016](https://arxiv.org/abs/1608.05859)
     """
 
-    def __init__(
-        self,
-        vocabulary_size=None,
-        embedding_weights=None,
-        intermediate_activation="relu",
-        activation=None,
-        layer_norm_epsilon=1e-05,
-        kernel_initializer="glorot_uniform",
-        bias_initializer="zeros",
-        name=None,
-        **kwargs,
-    ):
+    def __init__(self, vocabulary_size=None, embedding_weights=None,
+        intermediate_activation='relu', activation=None, layer_norm_epsilon=
+        1e-05, kernel_initializer='glorot_uniform', bias_initializer='zeros',
+        name=None, **kwargs):
+        """TODO: Implement this function"""
         super().__init__(name=name, **kwargs)
-
         self.vocabulary_size = vocabulary_size
         self.embedding_weights = embedding_weights
-        self.intermediate_activation = keras.activations.get(
-            intermediate_activation
-        )
-        self.activation = keras.activations.get(activation)
+        self.intermediate_activation = intermediate_activation
+        self.activation = activation
         self.layer_norm_epsilon = layer_norm_epsilon
-        self.kernel_initializer = keras.initializers.get(kernel_initializer)
-        self.bias_initializer = keras.initializers.get(bias_initializer)
-        self._built = False
-
-        if vocabulary_size is None and embedding_weights is None:
-            raise ValueError(
-                "One of `vocabulary_size` or `embedding_weights` must be set. "
-                "Received: `vocabulary_size=None`, `embedding_weights=None`"
-            )
-
-        if embedding_weights is not None:
-            shape = embedding_weights.shape
-            if vocabulary_size is not None and vocabulary_size != shape[0]:
-                raise ValueError(
-                    "`vocabulary_size` should match the first dimension of the "
-                    "shape of `embedding_weights`. Received: "
-                    f"`vocabulary_size={vocabulary_size}`, "
-                    f"`embedding_weights.shape={shape}`"
-                )
-            self.vocabulary_size = shape[0]
+        self.kernel_initializer = kernel_initializer
+        self.bias_initializer = bias_initializer
 
     def build(self, input_shapes):
         feature_size = input_shapes[-1]
