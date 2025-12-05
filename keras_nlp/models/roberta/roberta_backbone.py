@@ -214,11 +214,6 @@ class RobertaBackbone(keras.Model):
         output = model(input_data)
         ```
         """
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
         metadata = cls.presets[preset]
         config = metadata["config"]
         model = cls.from_config({**config, **kwargs})
