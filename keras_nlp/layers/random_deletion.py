@@ -258,15 +258,18 @@ class RandomDeletion(keras.layers.Layer):
         return inputs
 
     def get_config(self):
+        """Returns the config of the layer.
+
+        Returns:
+            Dictionary with the layer's configuration.
+        """
         config = super().get_config()
-        config.update(
-            {
-                "rate": self.rate,
-                "max_deletions": self.max_deletions,
-                "seed": self.seed,
-                "skip_list": self.skip_list,
-                "skip_fn": self.skip_fn,
-                "skip_py_fn": self.skip_py_fn,
-            }
-        )
+        config.update({
+            "rate": self.rate,
+            "max_deletions": self.max_deletions,
+            "skip_list": self.skip_list,
+            "skip_fn": self.skip_fn,
+            "skip_py_fn": self.skip_py_fn,
+            "seed": self.seed,
+        })
         return config
