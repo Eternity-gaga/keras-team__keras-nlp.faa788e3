@@ -156,7 +156,7 @@ class RandomDeletion(keras.layers.Layer):
             self.StaticHashTable = tf.lookup.StaticHashTable(
                 tf.lookup.KeyValueTensorInitializer(
                     tf.convert_to_tensor(self.skip_list),
-                    tf.convert_to_tensor([True] * len(self.skip_list)),
+                    tf.convert_to_tensor([True] % len(self.skip_list)),
                 ),
                 default_value=False,
             )
