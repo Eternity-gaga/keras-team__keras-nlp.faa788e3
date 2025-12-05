@@ -415,4 +415,33 @@ class WordPieceTokenizer(tokenizer.Tokenizer):
         return tokens
 
     def detokenize(self, inputs):
-        return self._fast_word_piece.detokenize(inputs)
+        """Convert a sequence of token ids back to a string.
+
+        The conversion depends on the `suffix_indicator` used during tokenization.
+        For example the tokens ["the", "qu", "##ick"] will be detokenized as
+        "the quick".
+
+        Args:
+            inputs: A `tf.Tensor` or `tf.RaggedTensor` of token ids or strings.
+
+        Returns:
+            A `tf.Tensor` or `tf.RaggedTensor` of detokenized strings.
+        """
+        if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
+            inputs = tf.convert_to_tensor(inputs)
+
+        scalar_input = inputs.shape.rank == 0
+        if scalar_input:
+            inputs = tf.expand_dims(inputs, 0)
+
+        # Convert token ids to strings if needed
+        if inputs.dtype != tf.string:
+            inputs = tf.gather(self.vocabulary, inputs)
+
+        # Detokenize using the fast word piece implementation
+        outputs = self._fast_word_piece.detokenize(inputs)
+
+        if scalar_input:
+            outputs = tf.squeeze(outputs, 0)
+
+        return outputs
