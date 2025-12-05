@@ -462,24 +462,16 @@ def truncate_seq_pair(tokens_a, tokens_b, max_num_tokens, rng):
 
 
 def main(_):
-    print(f"Reading input data from {FLAGS.input_files}")
-    input_filenames = list_filenames_for_arg(FLAGS.input_files)
-    if not input_filenames:
-        print("No input files found. Check `input_files` flag.")
-        sys.exit(1)
+
+    print(f"Outputting to {FLAGS.output_file}.")
 
     # Load the vocabulary.
     vocab = []
-    with open(FLAGS.vocab_file, "r") as vocab_file:
-        for line in vocab_file:
-            vocab.append(line.strip())
-    tokenizer = tf_text.BertTokenizer(
-        FLAGS.vocab_file,
-        lower_case=FLAGS.do_lower_case,
-        token_out_type=tf.string,
-    )
+    input_filenames = list_filenames_for_arg(FLAGS.input_files)
 
     rng = random.Random(FLAGS.random_seed)
+    output_directory = os.path.dirname(FLAGS.output_file)
+    print(f"Reading input data from {FLAGS.input_files}")
     instances = create_training_instances(
         input_filenames,
         tokenizer,
@@ -491,11 +483,11 @@ def main(_):
         PREPROCESSING_CONFIG["max_predictions_per_seq"],
         rng,
     )
-
-    print(f"Outputting to {FLAGS.output_file}.")
-    output_directory = os.path.dirname(FLAGS.output_file)
     if not os.path.exists(output_directory):
         os.mkdir(output_directory)
+    if not input_filenames:
+        print("No input files found. Check `input_files` flag.")
+        sys.exit(1)
     write_instance_to_example_files(
         instances,
         vocab,
@@ -503,6 +495,14 @@ def main(_):
         PREPROCESSING_CONFIG["max_predictions_per_seq"],
         FLAGS.output_file,
     )
+    tokenizer = tf_text.BertTokenizer(
+        FLAGS.vocab_file,
+        lower_case=FLAGS.do_lower_case,
+        token_out_type=tf.string,
+    )
+    with open(FLAGS.vocab_file, "r") as vocab_file:
+        for line in vocab_file:
+            vocab.append(line.strip())
 
 
 if __name__ == "__main__":
