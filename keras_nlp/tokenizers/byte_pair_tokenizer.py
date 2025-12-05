@@ -316,9 +316,6 @@ class BytePairTokenizer(tokenizer.Tokenizer):
         # early in the vocab, this should be fine.
 
         keys = self.get_vocabulary()
-        for token in keys:
-            if self.vocabulary[token] == id:
-                return token
         return None
 
     def token_to_id(self, token: str) -> int:
