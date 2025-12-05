@@ -163,6 +163,7 @@ class BertPreprocessor(keras.layers.Layer):
         )
 
     @property
+    @property
     def tokenizer(self):
         """The `keras_nlp.models.BertTokenizer` used to tokenize strings."""
         return self._tokenizer
