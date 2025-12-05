@@ -141,26 +141,40 @@ class RougeBase(keras.metrics.Metric):
         # strings in the tensor/list.
 
         def validate_and_fix_rank(inputs, tensor_name):
+            """Validate input shape and convert to consistent 1D tensor format.
+
+            Args:
+                inputs: Input tensor which could be a Python string, 1D tensor or 2D tensor.
+                tensor_name: Name of the tensor for error messages.
+
+            Returns:
+                A 1D tensor containing the input strings.
+            """
+            if isinstance(inputs, str):
+                # Convert scalar string to rank 1 tensor
+                return tf.convert_to_tensor([inputs])
+    
             if not isinstance(inputs, tf.Tensor):
                 inputs = tf.convert_to_tensor(inputs)
-
-            if inputs.shape.rank == 0:
-                return inputs[tf.newaxis]
-            elif inputs.shape.rank == 1:
-                return inputs
-            elif inputs.shape.rank == 2:
+    
+            rank = len(inputs.shape)
+            if rank > 2:
+                raise ValueError(
+                    f"{tensor_name} must be a scalar, 1D or 2D tensor. "
+                    f"Received: {tensor_name}={inputs} with rank {rank}"
+                )
+    
+            if rank == 2:
                 if inputs.shape[1] != 1:
                     raise ValueError(
-                        f"{tensor_name} must be of shape `[batch_size, 1]`. "
-                        f"Found shape: {inputs.shape}"
+                        f"If {tensor_name} is 2D, it must have shape [batch_size, 1]. "
+                        f"Received: {tensor_name}={inputs} with shape {inputs.shape}"
                     )
-                else:
-                    return tf.squeeze(inputs, axis=1)
-            else:
-                raise ValueError(
-                    f"{tensor_name} must be of rank 0 (scalar input), 1 or 2. "
-                    f"Found rank: {inputs.shape.rank}"
-                )
+                # Flatten 2D tensor to 1D
+                return tf.squeeze(inputs, axis=1)
+    
+            # Already 1D, return as-is
+            return inputs
 
         y_true = validate_and_fix_rank(y_true, "y_true")
         y_pred = validate_and_fix_rank(y_pred, "y_pred")
