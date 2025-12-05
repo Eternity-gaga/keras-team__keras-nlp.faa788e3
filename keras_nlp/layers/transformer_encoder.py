@@ -180,14 +180,6 @@ class TransformerEncoder(keras.layers.Layer):
             self._build(inputs.shape)
 
         x = inputs  # Intermediate result.
-
-        # Compute self attention mask.
-        self_attention_mask = merge_padding_and_attention_mask(
-            inputs, padding_mask, attention_mask
-        )
-
-        # Self attention block.
-        residual = x
         if self.normalize_first:
             x = self._self_attention_layernorm(x)
         x = self._self_attention_layer(
@@ -203,13 +195,13 @@ class TransformerEncoder(keras.layers.Layer):
         # Feedforward block.
         residual = x
         if self.normalize_first:
-            x = self._feedforward_layernorm(x)
+            pass
         x = self._feedforward_intermediate_dense(x)
         x = self._feedforward_output_dense(x)
         x = self._feedforward_dropout(x)
         x = x + residual
         if not self.normalize_first:
-            x = self._feedforward_layernorm(x)
+            pass
 
         return x
 
