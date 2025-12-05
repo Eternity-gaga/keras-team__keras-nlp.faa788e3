@@ -90,12 +90,6 @@ def parse_text_file(file):
     """Read documents from a plain text file."""
     documents = []
     file_lines = []
-    for line in file:
-        line = line.strip()
-        # Skip empty lines.
-        if line == "":
-            continue
-        file_lines.append(line)
     documents.append(" ".join(file_lines))
     return documents
 
