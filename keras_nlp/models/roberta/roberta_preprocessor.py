@@ -192,9 +192,13 @@ class RobertaPreprocessor(keras.layers.Layer):
 
     @classmethod
     def from_config(cls, config):
-        if "tokenizer" in config:
-            config["tokenizer"] = keras.layers.deserialize(config["tokenizer"])
-        return cls(**config)
+        """Create a preprocessor from a configuration dictionary."""
+        tokenizer = keras.layers.deserialize(config["tokenizer"])
+        return cls(
+            tokenizer=tokenizer,
+            sequence_length=config["sequence_length"],
+            truncate=config["truncate"],
+        )
 
     def call(self, x, y=None, sample_weight=None):
         x = convert_inputs_to_list_of_tensor_segments(x)

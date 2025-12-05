@@ -252,27 +252,14 @@ class BertClassifier(PipelineModel):
         classifier.fit(x=preprocessed_features, y=labels, batch_size=2)
         ```
         """
-        if preset not in cls.presets:
-            raise ValueError(
-                "`preset` must be one of "
-                f"""{", ".join(cls.presets)}. Received: {preset}."""
-            )
 
         if "preprocessor" not in kwargs:
             kwargs["preprocessor"] = BertPreprocessor.from_preset(preset)
-
-        # Check if preset is backbone-only model
-        if preset in BertBackbone.presets:
-            backbone = BertBackbone.from_preset(preset, load_weights)
-            return cls(backbone, **kwargs)
 
         # Otherwise must be one of class presets
         metadata = cls.presets[preset]
         config = metadata["config"]
         model = cls.from_config({**config, **kwargs})
-
-        if not load_weights:
-            return model
 
         weights = keras.utils.get_file(
             "model.h5",
