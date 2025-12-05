@@ -181,32 +181,6 @@ class MultiSegmentPacker(keras.layers.Layer):
         else:
             raise ValueError("Unsupported truncate: %s" % self.truncate)
 
-    def _combine_inputs(self, segments):
-        """Combine inputs with start and end values added."""
-        dtype = segments[0].dtype
-        batch_size = segments[0].nrows()
-        start_value = tf.convert_to_tensor(self.start_value, dtype=dtype)
-        end_value = tf.convert_to_tensor(self.end_value, dtype=dtype)
-
-        start_column = tf.fill((batch_size, 1), start_value)
-        end_column = tf.fill((batch_size, 1), end_value)
-        ones_column = tf.ones_like(start_column, dtype=tf.int32)
-
-        segments_to_combine = [start_column]
-        segment_ids_to_combine = [ones_column * 0]
-        for i, seg in enumerate(segments):
-            # Combine all segments adding end tokens.
-            segments_to_combine.append(seg)
-            segments_to_combine.append(end_column)
-
-            # Combine segment ids accounting for end tokens.
-            segment_ids_to_combine.append(tf.ones_like(seg, dtype=tf.int32) * i)
-            segment_ids_to_combine.append(ones_column * i)
-
-        token_ids = tf.concat(segments_to_combine, 1)
-        segment_ids = tf.concat(segment_ids_to_combine, 1)
-        return token_ids, segment_ids
-
     def call(self, inputs):
         inputs = self._sanitize_inputs(inputs)
 
