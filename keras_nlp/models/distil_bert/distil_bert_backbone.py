@@ -161,7 +161,8 @@ class DistilBertBackbone(keras.Model):
         self.cls_token_index = 0
 
     def get_config(self):
-        return {
+        config = super().get_config()
+        config.update({
             "vocabulary_size": self.vocabulary_size,
             "num_layers": self.num_layers,
             "num_heads": self.num_heads,
@@ -169,9 +170,8 @@ class DistilBertBackbone(keras.Model):
             "intermediate_dim": self.intermediate_dim,
             "dropout": self.dropout,
             "max_sequence_length": self.max_sequence_length,
-            "name": self.name,
-            "trainable": self.trainable,
-        }
+        })
+        return config
 
     @classmethod
     def from_config(cls, config):
