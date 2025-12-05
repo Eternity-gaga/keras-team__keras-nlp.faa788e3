@@ -141,8 +141,6 @@ class RougeBase(keras.metrics.Metric):
         # strings in the tensor/list.
 
         def validate_and_fix_rank(inputs, tensor_name):
-            if not isinstance(inputs, tf.Tensor):
-                inputs = tf.convert_to_tensor(inputs)
 
             if inputs.shape.rank == 0:
                 return inputs[tf.newaxis]
