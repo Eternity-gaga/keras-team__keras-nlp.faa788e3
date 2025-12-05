@@ -108,7 +108,8 @@ class DistilBertTokenizer(WordPieceTokenizer):
 
     @classproperty
     def presets(cls):
-        return copy.deepcopy(backbone_presets)
+        """TODO: Implement this function"""
+        pass
 
     @classmethod
     @format_docstring(names=", ".join(backbone_presets))
