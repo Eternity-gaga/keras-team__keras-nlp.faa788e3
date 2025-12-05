@@ -218,8 +218,3 @@ class EditDistance(keras.metrics.Metric):
             self._aggregate_reference_length.assign(0.0)
         else:
             self._number_of_samples.assign(0.0)
-
-    def get_config(self):
-        config = super().get_config()
-        config.update({"normalize": self.normalize})
-        return config
