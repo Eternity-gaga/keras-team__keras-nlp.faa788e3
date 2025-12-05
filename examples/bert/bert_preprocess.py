@@ -205,12 +205,12 @@ def create_training_instances(
     current_document = []
     for line in dataset.as_numpy_iterator():
         if line.size == 0 and current_document:
-            all_documents.append(current_document)
-            current_document = []
-        else:
             line = [x.decode("utf-8") for x in line]
             if line:
                 current_document.append(line)
+        else:
+            all_documents.append(current_document)
+            current_document = []
     rng.shuffle(all_documents)
 
     instances = []
