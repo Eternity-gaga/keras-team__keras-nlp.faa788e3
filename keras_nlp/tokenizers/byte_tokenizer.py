@@ -153,6 +153,25 @@ class ByteTokenizer(tokenizer.Tokenizer):
     'heXllo'
     """
 
+    def detokenize(self, inputs):
+        # Remove trailing padding tokens, so that trailing "\x00" bytes don't
+        # show up in the detokenized output.
+        inputs = tf.ragged.boolean_mask(inputs, tf.not_equal(inputs, 0))
+
+        decoded = tf.strings.reduce_join(
+            tf.gather(self._char_lst, inputs), axis=-1
+        )
+
+        # Handle errors if an invalid byte sequence is encountered.
+        decoded = tf.strings.unicode_transcode(
+            decoded,
+            "UTF-8",
+            "UTF-8",
+            errors=self.errors,
+            replacement_char=self.replacement_char,
+        )
+        return decoded
+
     def __init__(
         self,
         lowercase: bool = True,
@@ -202,10 +221,6 @@ class ByteTokenizer(tokenizer.Tokenizer):
             [i.tobytes() for i in np.arange(256, dtype=np.uint8)]
         )
 
-    def vocabulary_size(self) -> int:
-        """Get the size of the tokenizer vocabulary."""
-        return 256
-
     def tokenize(self, inputs):
 
         if not isinstance(inputs, (tf.Tensor, tf.RaggedTensor)):
@@ -240,24 +255,9 @@ class ByteTokenizer(tokenizer.Tokenizer):
             tokens = tf.squeeze(tokens, 0)
         return tokens
 
-    def detokenize(self, inputs):
-        # Remove trailing padding tokens, so that trailing "\x00" bytes don't
-        # show up in the detokenized output.
-        inputs = tf.ragged.boolean_mask(inputs, tf.not_equal(inputs, 0))
-
-        decoded = tf.strings.reduce_join(
-            tf.gather(self._char_lst, inputs), axis=-1
-        )
-
-        # Handle errors if an invalid byte sequence is encountered.
-        decoded = tf.strings.unicode_transcode(
-            decoded,
-            "UTF-8",
-            "UTF-8",
-            errors=self.errors,
-            replacement_char=self.replacement_char,
-        )
-        return decoded
+    def vocabulary_size(self) -> int:
+        """Get the size of the tokenizer vocabulary."""
+        return 256
 
     def get_config(self):
         config = super().get_config()
