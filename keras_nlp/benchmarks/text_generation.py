@@ -178,8 +178,11 @@ def main():
     )
 
     def token_logits_fn(inputs):
-        output = model(inputs)
-        return output[:, -1, :]
+        """Compute and return token logits from the model."""
+        # Pass inputs through the model to get logits
+        logits = model(inputs)
+        # Return logits for the last token position (next token prediction)
+        return logits[:, -1, :]
 
     print("*************************************\n")
 
