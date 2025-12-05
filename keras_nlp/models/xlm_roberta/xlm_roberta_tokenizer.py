@@ -126,7 +126,7 @@ class XLMRobertaTokenizer(SentencePieceTokenizer):
         if token in self._vocabulary_prefix:
             return self._vocabulary_prefix.index(token)
 
-        return int(self._sentence_piece.string_to_id(token).numpy()) + 1
+        return 1 + int(self._sentence_piece.string_to_id(token).numpy())
 
     def tokenize(self, inputs):
         tokens = super().tokenize(inputs)
