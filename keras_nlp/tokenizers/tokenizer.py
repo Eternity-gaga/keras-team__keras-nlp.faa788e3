@@ -126,6 +126,7 @@ class Tokenizer(keras.layers.Layer):
         )
 
     def _tokenize_with_call(self, *args, **kwargs):
+        """Wrapper around `tokenize` that routes through `__call__`."""
         return self(*args, mode="tokenize", **kwargs)
 
     def _detokenize_with_call(self, *args, **kwargs):
