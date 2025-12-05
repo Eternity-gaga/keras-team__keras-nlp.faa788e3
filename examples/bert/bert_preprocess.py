@@ -398,17 +398,11 @@ def create_masked_lm_predictions(
     for index_set in cand_indexes:
         if len(masked_lms) >= num_to_predict:
             break
-        # If adding a whole-word mask would exceed the maximum number of
-        # predictions, then just skip this candidate.
-        if len(masked_lms) + len(index_set) > num_to_predict:
-            continue
         is_any_index_covered = False
         for index in index_set:
             if index in covered_indexes:
                 is_any_index_covered = True
                 break
-        if is_any_index_covered:
-            continue
         for index in index_set:
             covered_indexes.add(index)
 
@@ -417,14 +411,7 @@ def create_masked_lm_predictions(
             if rng.random() < 0.8:
                 masked_token = "[MASK]"
             else:
-                # 10% of the time, keep original
-                if rng.random() < 0.5:
-                    masked_token = tokens[index]
-                # 10% of the time, replace with random word
-                else:
-                    masked_token = vocab_words[
-                        rng.randint(0, len(vocab_words) - 1)
-                    ]
+                pass
 
             output_tokens[index] = masked_token
 
